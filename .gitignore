@@ -1,0 +1,81 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vs/
+.vscode/
+*.swp
+*.swo
+*~
+
+# .NET / Visual Studio
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+project.lock.json
+project.fragment.lock.json
+*.csproj.user
+*.dbmdl
+*.publishsettings
+publish/
+coverage/
+coverage*.xml
+*.trx
+*.coverage
+*.coveragexml
+
+# ASP.NET Core / local runtime
+appsettings.Development.local.json
+appsettings.*.local.json
+*.pfx
+*.p12
+*.key
+
+# Angular / Node
+node_modules/
+dist/
+out-tsc/
+.angular/
+.npm/
+.npx/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+coverage/
+.eslintcache
+*.tsbuildinfo
+.nyc_output/
+
+# Environment and secrets (never commit)
+.env
+.env.*
+!.env.example
+secrets.json
+*.secret
+*.secrets
+*.pem
+
+# Logs and temporary files
+logs/
+*.log
+tmp/
+temp/
+*.tmp
+
+# Local databases and dumps
+*.mdf
+*.ldf
+*.ndf
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+*.backup
