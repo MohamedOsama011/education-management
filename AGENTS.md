@@ -9,10 +9,20 @@
   manifest, build/test/lint config, CI, or runnable code.
 - Do not invent commands or scaffold applications unless explicitly asked.
 - Application implementation has not started. Do not begin Sprint 1 automatically.
-- Git is initialized on branch `main` with no commits yet. Do not rely on prior
-  history or diff; all current work is uncommitted.
-- Spec Kit is partially initialized: the constitution exists; there are no
-  `specs/`, templates, or scripts yet.
+- Git is initialized on branch `main` tracking `origin/main`. The reconciled
+  Sprint 0 baseline is committed (`first commit`). Check `git status` for the
+  current working-tree state before editing; do not assume a clean tree.
+- Spec Kit is initialized with Specify CLI 1.5.0 using the `opencode` integration
+  and PowerShell scripts:
+  - `.specify/` contains the ratified constitution, templates, PowerShell
+    scripts, integration metadata, and the bundled `speckit` SDD workflow.
+  - `.opencode/commands/speckit.*.md` exposes the Spec Kit slash commands.
+  - `.ignore` re-includes `.specify/` for OpenCode file discovery and excludes
+    machine-local Spec Kit state.
+  - The first feature is `specs/001-solution-foundation/` (Sprint 1 solution
+    foundation): `spec.md`, `checklists/requirements.md`, `plan.md`,
+    `research.md`, `data-model.md`, `contracts/`, `quickstart.md`, and
+    `tasks.md`. No application code exists yet.
 
 ## Read first
 
@@ -41,6 +51,31 @@ Read in this order before proposing or changing anything:
 - No document silently overrides another. If documents conflict, stop and report
   the conflict; do not resolve it by guessing.
 - Do not edit source-of-truth documents without explicit approval.
+
+## Spec Kit workflow
+
+- Spec Kit provides the feature-level Spec-Driven Development process; it does
+  not replace the Release 1 baseline documents or their precedence.
+- Use `/speckit.specify` to create a feature spec, then `/speckit.clarify`,
+  `/speckit.plan`, `/speckit.tasks`, `/speckit.analyze`, and
+  `/speckit.implement` as appropriate. `/speckit.converge` compares
+  implementation against the artifacts and appends remaining work.
+- The ratified constitution lives at `.specify/memory/constitution.md`. Do not
+  overwrite it. Use `/speckit.constitution` only for an approved amendment.
+- Feature specs, plans, tasks, and generated code must honor approved decisions,
+  module ownership, and deferred/legal gates. If a Spec Kit artifact conflicts
+  with the PRD, Domain Model, ERD, Architecture, Decision Register, or
+  Constitution, stop and report the conflict; a generated artifact must not
+  silently override the baseline.
+- Never implement a deferred or legally blocked feature because a spec or plan
+  requests it. Surface the blocker in the artifact and wait for a decision.
+- `.opencode/commands/` is managed by Spec Kit. Do not edit generated command
+  files by hand; use presets or project-local overrides if customization is
+  needed.
+- Specify CLI 1.5.0 is installed with `uv tool`. If
+  `%USERPROFILE%\.local\bin` is not on `PATH`, invoke
+  `"$env:USERPROFILE\.local\bin\specify.exe"` or add that directory to `PATH`.
+  `specify version` and `specify integration status` are safe diagnostics.
 
 ## Current status and blockers
 
@@ -113,6 +148,9 @@ Read in this order before proposing or changing anything:
 | Architecture decisions | `docs/architecture/decisions/ADR-*.md` |
 | Sprint 0 completion record | `docs/governance/SPRINT-0-VERIFICATION-REPORT.md` |
 | Engineering constitution | `.specify/memory/constitution.md` |
+| Spec Kit feature workflow | `.opencode/commands/speckit.*.md`, `.specify/workflows/speckit/workflow.yml` |
+| Spec Kit templates and scripts | `.specify/templates/`, `.specify/scripts/powershell/` |
+| Feature specifications | `specs/` |
 
 ## Working rules
 
@@ -122,6 +160,7 @@ Read in this order before proposing or changing anything:
   decisions. If a gate affects the request, stop and report it instead of guessing.
 - No application code, migrations, or scaffolding until the user explicitly asks.
 - Do not add dependencies, MCP servers, plugins, or OpenCode config without approval.
+  Spec Kit 1.5.0 and its `opencode` integration are approved project tooling.
 - Do not run destructive commands.
 - Once scaffolding exists, add exact build/test commands and package boundaries here.
 

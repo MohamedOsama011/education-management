@@ -13,7 +13,9 @@ Sprint 0 is complete. The PRD, Domain Model, ERD, Architecture, Decision Registe
 
 No application code, migrations, solution/package manifests, or scaffolding were created. `backend/` and `frontend/` remain empty. Sprint 1 was not started.
 
-Git was initialized on branch `main`. There are no commits yet; all files are uncommitted.
+Git is initialized on branch `main` tracking `origin/main`; the reconciled baseline is committed as `first commit`.
+
+After Sprint 0, GitHub Spec Kit 1.5.0 was initialized for OpenCode as development tooling. That added `.specify/` templates, scripts, integration metadata, and the bundled SDD workflow plus `.opencode/commands/speckit.*.md`; it did not change the approved Release 1 baseline, application scope, or the empty `backend/`/`frontend/` state.
 
 ---
 
@@ -193,6 +195,7 @@ No known contradiction between approved decisions remains in the baseline after 
 - PRD backup retention and QR reprint wording no longer pre-empts deferred gates.
 - `SubscriptionEvent` is consistently replaced by `AuditLog` lifecycle records.
 - The solution layout consistently uses `backend/` and `frontend/`.
+- The module ownership map now states explicitly that database foreign keys are not compile-time project references; the dependency graph is acyclic, and the approved bidirectional `tenants`/`tenant_memberships` FK pair is handled by staged migration order.
 
 Residual implementation clarification (not a contradiction): the ERD includes `tenant_sequences` as the proposed logical allocator while `DEF-23` / `DEF-T20` defers the final StudentCode allocation details. Sprint 1 must confirm the mechanism and format before physical schema finalization. Automatic generation must not be implemented until `DEF-24` / `DEF-T25` is resolved.
 
@@ -235,6 +238,7 @@ Residual implementation clarification (not a contradiction): the ERD includes `t
 
 **Scope:** Solution foundation only. Do not implement product vertical slices yet.
 
+0. **Use the Spec Kit workflow.** After Sprint 1 is authorized, run `/speckit.specify` with this bounded foundation scope, then `/speckit.clarify`, `/speckit.plan`, `/speckit.tasks`, and `/speckit.analyze` before `/speckit.implement`. Spec Kit artifacts must follow the approved baseline and deferred/legal gates.
 1. **Confirm Sprint 1 scope and decisions.** Confirm that Sprint 1 is limited to the foundation. Resolve `DEF-15` / `DEF-T13` (migration orchestration) before creating module migrations. Verify the applicable MediatR licence tier before adding the package (ADR-002). Decide whether the Angular workspace shell is included in Sprint 1 or deferred to the first frontend slice.
 2. **Scaffold the backend solution.** Create `backend/EducationManagement.sln` with the API project, the seven module projects (`IdentityAccess`, `TenantWorkspace`, `AcademicManagement`, `Scheduling`, `Attendance`, `StudentPayments`, `PlatformOperations`), `BuildingBlocks`, and the unit/integration/architecture test projects. Use Clean Architecture folders inside each module project and enforce approved project-reference rules.
 3. **Establish engineering gates early.** Enable nullable reference types, built-in analyzers, `dotnet format`, and warnings-as-errors as approved. Add CI for restore/build/test/format/architecture checks. Keep secrets out of source.
