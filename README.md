@@ -190,7 +190,7 @@ Student and guardian data are children's personal data. Do not onboard real chil
 
 ## Next step
 
-Sprint 1 is implemented and validated locally. The task list at [`specs/001-solution-foundation/tasks.md`](specs/001-solution-foundation/tasks.md) records the completed work and the few tasks that require a remote GitHub run. Migration generation stays blocked until `DEF-T13` is resolved, and MediatR stays out until the `ADR-002` licence tier is verified. Do not implement product features or bypass deferred/legal gates; the next Spec Kit step is `/speckit.analyze` or `/speckit.converge` against this foundation.
+Sprint 1 is implemented and validated, including a green CI run and the failure-scenario probes on pull request [#1](https://github.com/MohamedOsama011/education-management/pull/1). The task list at [`specs/001-solution-foundation/tasks.md`](specs/001-solution-foundation/tasks.md) is complete. Migration generation stays blocked until `DEF-T13` is resolved, and MediatR stays out until the `ADR-002` licence tier is verified. Do not implement product features or bypass deferred/legal gates; the next Spec Kit step is `/speckit.analyze` or `/speckit.converge` against this foundation.
 
 ## Quick links
 

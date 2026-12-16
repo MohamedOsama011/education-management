@@ -124,7 +124,7 @@ Web application layout from `plan.md`:
 - [X] T040 [P] [US3] Configure workflow triggers for `pull_request` and pushes to `main`, with concurrency cancellation, in `.github/workflows/ci.yml`
 - [X] T041 [US3] Enable coverage collection and artifact upload in `.github/workflows/ci.yml` using `--collect:"XPlat Code Coverage"`, with no numeric threshold (`spec.md` SC-003)
 - [X] T042 [US3] Generate and commit the NuGet lock files, then change the CI restore in `.github/workflows/ci.yml` to `--locked-mode` (`research.md` R10)
-- [ ] T043 [US3] Execute `quickstart.md` V6 on a throwaway branch, confirm green and each red scenario, then record results in `specs/001-solution-foundation/quickstart.md` §5 — **pending**: needs a GitHub remote. Every gate was executed locally with the same outcome, and the formatting and architecture red scenarios were reproduced; see `quickstart.md` §3 V6 and §5.
+- [X] T043 [US3] Execute `quickstart.md` V6 on a throwaway branch, confirm green and each red scenario, then record results in `specs/001-solution-foundation/quickstart.md` §5 — recorded from pull request #1: green run `49740331305` (1 min 23 s) and four red runs (`49740628519` build, `49740996276` test, `49741246639` format, `49741666755` architecture), then green again at `49741910687`.
 
 **Checkpoint**: The CI gate is green on a clean change and red on each listed violation.
 
@@ -153,7 +153,7 @@ Web application layout from `plan.md`:
 
 - [X] T048 [P] Document exact build, test, format, architecture-check, and health-verification commands in `README.md` with troubleshooting for the `quickstart.md` §4 cases
 - [X] T049 [P] Update `AGENTS.md` "Build/test status" with the exact commands and package boundaries now that scaffolding exists
-- [ ] T050 Execute the full `quickstart.md` validation matrix (V1–V9) on a clean environment and record the evidence and elapsed times in `specs/001-solution-foundation/quickstart.md` §5 — **pending** only for V6, which needs a GitHub remote; V1–V5 and V7–V9 evidence is recorded, including a detached-worktree run of the committed tree.
+- [X] T050 Execute the full `quickstart.md` validation matrix (V1–V9) on a clean environment and record the evidence and elapsed times in `specs/001-solution-foundation/quickstart.md` §5 — V1–V9 recorded, including the detached-worktree run of the committed tree and the CI runs from pull request #1.
 - [X] T051 Verify no MediatR package, licence file, migration folder, business entity, or seed data exists, and record the `DEF-T13` and `ADR-002` follow-ups in `specs/001-solution-foundation/research.md` §R16
 - [X] T052 Run the secret-hygiene review (`quickstart.md` V8): confirm `.env` is ignored, no credential is committed, and `.env.example` holds placeholders only
 - [X] T053 Run the final gate: `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, all test projects, and the frontend build and unit tests, then confirm SC-001–SC-010 status in `specs/001-solution-foundation/spec.md`

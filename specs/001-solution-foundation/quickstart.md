@@ -2,7 +2,7 @@
 
 **Feature**: `specs/001-solution-foundation/spec.md` | **Date**: 2026-12-15 | **Evidence run**: 2026-12-16
 
-> **Status of this guide**: the commands below were executed against the implemented foundation and are the authoritative local procedure. Observed versions and results are recorded in §5. Two items cannot be produced from a workstation — a green/red CI run (V6) and the clean-checkout timing baseline (V1) — and are marked as pending a remote pull request.
+> **Status of this guide**: the commands below were executed against the implemented foundation and are the authoritative local procedure. Observed versions and results are recorded in §5, including the CI runs from pull request [#1](https://github.com/MohamedOsama011/education-management/pull/1).
 
 ## 1. Prerequisites
 
@@ -113,7 +113,18 @@ Add a temporary reference from one module's `Application` code to another module
 
 **Expected**: each introduces a failing run that identifies the violated check; no run requires a developer machine, a committed secret, or a pre-created database.
 
-**Status**: **pending** — requires a push to a GitHub remote. The workflow exists at `.github/workflows/ci.yml` and every gate it runs was executed locally with the same outcome (build `-warnaserror`, `dotnet format --verify-no-changes`, 30 backend tests, frontend build and 5 tests). The red scenarios (warning, failing test, formatting violation, forbidden module reference) were individually reproduced locally: V5 produced the architecture failure, and an earlier CRLF formatting defect produced `ENDOFLINE` errors that failed `dotnet format --verify-no-changes`.
+**Recorded**: pull request [#1](https://github.com/MohamedOsama011/education-management/pull/1) ran the full pipeline on 2026-12-16. The green run [49740331305](https://github.com/MohamedOsama011/education-management/actions/runs/49740331305) passed both jobs in **1 min 23 s**, well under the 15-minute budget, and uploaded the `backend-coverage` artifact without enforcing a threshold. Four throwaway probes then failed exactly the intended check while the other job stayed green:
+
+| Injected defect | Run | Failed step |
+| :--- | :--- | :--- |
+| Compiler warning (CS0219 unused variable) | [49740628519](https://github.com/MohamedOsama011/education-management/actions/runs/49740628519) | Build (warnings as errors) |
+| Failing test (`Assert.Fail`) | [49740996276](https://github.com/MohamedOsama011/education-management/actions/runs/49740996276) | Test (unit, architecture, integration) |
+| Indentation violation | [49741246639](https://github.com/MohamedOsama011/education-management/actions/runs/49741246639) | Check formatting |
+| Forbidden `Scheduling → Attendance.Infrastructure` reference | [49741666755](https://github.com/MohamedOsama011/education-management/actions/runs/49741666755) | Test (unit, architecture, integration) |
+
+After the probes were reverted, run [49741910687](https://github.com/MohamedOsama011/education-management/actions/runs/49741910687) returned both jobs to success in 51 s. No run used a developer machine, a committed secret, or a pre-created database; the backend job creates `education_management_test` with `psql` before testing.
+
+One nuance: the first version of the failing-test probe failed at **Build** because an xUnit analyzer warning was promoted to an error. That is the documented warnings-as-errors behaviour, not a pipeline defect; the probe was rewritten to fail at runtime so the test gate itself was exercised.
 
 ### V7 — No migrations or business schema (SC-005, SC-009)
 
@@ -166,7 +177,7 @@ None is a usable credential: no developer, staging, or production secret is comm
 
 ## 5. Definition of done and evidence
 
-- Every command in sections 2–3 has been executed successfully, except V6 (needs a GitHub remote); V1 was executed from a detached worktree of the committed tree with warm package caches.
+- Every command in sections 2–3 has been executed successfully, including V6 on pull request #1; V1 was executed from a detached worktree of the committed tree with warm package caches.
 - The recorded versions (.NET SDK/runtime, Node, npm, Angular, PostgreSQL, Docker) are in §1.
 - Any command that changed during implementation is updated here.
 
@@ -177,7 +188,7 @@ None is a usable credential: no developer, staging, or production secret is comm
 | V3 | Pass | Readiness `503` in 0.17 s, liveness `200`, readiness recovered to `200` |
 | V4 | Pass (proxy/unit level) | Shell `200` with `<app-root>`, dev proxy `200 Healthy`, 5 Vitest specs green |
 | V5 | Pass | `ModuleIsolationTests` failed for the injected `Scheduling → Attendance.Infrastructure` reference; reverted build and tests green |
-| V6 | Pending | Workflow committed; local equivalents of every gate green; red scenarios reproduced (format, architecture) |
+| V6 | Pass | Green PR run 49740331305 in 1 min 23 s; warning, failing-test, format, and module-boundary probes each failed the intended step; post-revert run 49741910687 green |
 | V7 | Pass | No migration folder; `information_schema` base-table count `0` |
 | V8 | Pass | `.env` ignored/untracked, no `password=` match, placeholders only |
 | V9 | Pass | No MediatR package; `DEF-T13` / `ADR-002` recorded as open gates |

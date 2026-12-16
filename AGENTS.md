@@ -24,8 +24,8 @@
   - The first feature is `specs/001-solution-foundation/` (Sprint 1 solution
     foundation): `spec.md`, `checklists/requirements.md`, `plan.md`,
     `research.md`, `data-model.md`, `contracts/`, `quickstart.md`, and
-    `tasks.md`. `tasks.md` records the completed tasks and the tasks that need a
-    remote GitHub run.
+    `tasks.md`. All 53 tasks are complete, including the CI runs from pull
+    request #1.
 
 ## Read first
 
