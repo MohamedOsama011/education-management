@@ -129,23 +129,27 @@ database and never contain a credential.
 
 ## Convention check
 
-The committed history was checked against the rules above on 2026-12-16 with:
+The committed history was checked against the rules above on 2026-12-16:
 
 ```powershell
-git log --oneline main
+$pattern = '^(feat|fix|docs|test|refactor|build|ci|chore|perf)(\([a-z0-9-]+\))?!?: .{1,72}$'
+git log --format='%s' main | Where-Object { $_ -notmatch $pattern }
 ```
 
-Observed subjects once the Sprint 1 work is committed, for example:
+Observed subjects:
 
 ```
-feat(repo): add Sprint 1 solution foundation
+feat(repo): implement Sprint 1 solution foundation
+docs(repo): record Spec Kit adoption and Sprint 1 planning state
+docs(specs): add Sprint 1 solution foundation specification, plan, and tasks
+chore(speckit): add Spec Kit 1.5.0 tooling and OpenCode integration
+first commit
 ```
 
-Every subject of the pre-Sprint-1 baseline
-(`chore(speckit): …`, `docs(specs): …`, `docs(repo): …`) already matches
-`type(scope): summary`. Re-run the command after committing and confirm the new
-subject matches the same pattern; a non-conforming subject must be amended
-before the pull request is merged.
+The only non-conforming subject is `first commit`, the Sprint 0 baseline that
+predates this convention. It is treated as grandfathered and is not rewritten.
+Every commit after it conforms; re-run the command before opening a pull request
+and amend a non-conforming subject.
 
 ## Repository hygiene
 

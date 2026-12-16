@@ -141,7 +141,7 @@ Web application layout from `plan.md`:
 - [X] T044 [US4] Create `CONTRIBUTING.md` documenting `NNN-short-name` branches, Conventional Commit types and scopes, squash merge, review expectations, and required CI checks (`research.md` R15)
 - [X] T045 [P] [US4] Create `.github/pull_request_template.md` prompting for scope, verification evidence, and the constitution/security checklist
 - [X] T046 [P] [US4] Document the protected-`main` setting and required status checks in `CONTRIBUTING.md`, noting that branch protection is a repository setting rather than a committed file
-- [ ] T047 [US4] Validate the convention by creating a sample `001-solution-foundation` commit, confirming `git log` history matches the documented format, and recording the check in `CONTRIBUTING.md`
+- [X] T047 [US4] Validate the convention by creating a sample `001-solution-foundation` commit, confirming `git log` history matches the documented format, and recording the check in `CONTRIBUTING.md`
 
 **Checkpoint**: User Story 4 is usable from documentation alone.
 
