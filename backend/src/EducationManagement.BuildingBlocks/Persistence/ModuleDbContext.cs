@@ -15,6 +15,6 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
         ArgumentNullException.ThrowIfNull(optionsBuilder);
 
         optionsBuilder.UseSnakeCaseNamingConvention();
-      base.OnConfiguring(optionsBuilder);
+        base.OnConfiguring(optionsBuilder);
     }
 }
