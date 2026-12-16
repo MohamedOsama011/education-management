@@ -1,0 +1,87 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.API", "src\EducationManagement.API\EducationManagement.API.csproj", "{81F5F93F-87CD-4633-930B-4EC78257FCD8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.BuildingBlocks", "src\EducationManagement.BuildingBlocks\EducationManagement.BuildingBlocks.csproj", "{03BED788-8427-49FD-A443-5ED9F13D0B62}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.Modules.AcademicManagement", "src\EducationManagement.Modules.AcademicManagement\EducationManagement.Modules.AcademicManagement.csproj", "{975E7D72-B924-4017-99CC-C299696364CF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.Modules.Attendance", "src\EducationManagement.Modules.Attendance\EducationManagement.Modules.Attendance.csproj", "{904CE710-F8BD-4CA1-BFA4-8B6F1605D857}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.Modules.IdentityAccess", "src\EducationManagement.Modules.IdentityAccess\EducationManagement.Modules.IdentityAccess.csproj", "{F80EE593-4AF2-4024-A838-5974218C9473}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.Modules.PlatformOperations", "src\EducationManagement.Modules.PlatformOperations\EducationManagement.Modules.PlatformOperations.csproj", "{9629E667-3AAD-4435-ABD0-8402AC4DBB69}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.Modules.Scheduling", "src\EducationManagement.Modules.Scheduling\EducationManagement.Modules.Scheduling.csproj", "{B85CDB39-8368-42CE-8A9A-8EA80ED8940A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.Modules.StudentPayments", "src\EducationManagement.Modules.StudentPayments\EducationManagement.Modules.StudentPayments.csproj", "{BC797DEA-5277-4587-A9B7-9FE582E57345}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.Modules.TenantWorkspace", "src\EducationManagement.Modules.TenantWorkspace\EducationManagement.Modules.TenantWorkspace.csproj", "{3A089271-B396-47E5-A800-26BC0415E77B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.ArchitectureTests", "tests\EducationManagement.ArchitectureTests\EducationManagement.ArchitectureTests.csproj", "{E968BCC2-84D4-4FA0-A98B-C548C7014224}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.IntegrationTests", "tests\EducationManagement.IntegrationTests\EducationManagement.IntegrationTests.csproj", "{53168454-DC50-47FE-BC9F-3F3FFA961024}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EducationManagement.UnitTests", "tests\EducationManagement.UnitTests\EducationManagement.UnitTests.csproj", "{4C3F62AF-ECE0-47F3-8DE4-A88DD52BEA6C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{904CE710-F8BD-4CA1-BFA4-8B6F1605D857}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{904CE710-F8BD-4CA1-BFA4-8B6F1605D857}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{904CE710-F8BD-4CA1-BFA4-8B6F1605D857}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{904CE710-F8BD-4CA1-BFA4-8B6F1605D857}.Release|Any CPU.Build.0 = Release|Any CPU
+		{975E7D72-B924-4017-99CC-C299696364CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{975E7D72-B924-4017-99CC-C299696364CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{975E7D72-B924-4017-99CC-C299696364CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{975E7D72-B924-4017-99CC-C299696364CF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{03BED788-8427-49FD-A443-5ED9F13D0B62}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{03BED788-8427-49FD-A443-5ED9F13D0B62}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{03BED788-8427-49FD-A443-5ED9F13D0B62}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{03BED788-8427-49FD-A443-5ED9F13D0B62}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4C3F62AF-ECE0-47F3-8DE4-A88DD52BEA6C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4C3F62AF-ECE0-47F3-8DE4-A88DD52BEA6C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4C3F62AF-ECE0-47F3-8DE4-A88DD52BEA6C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4C3F62AF-ECE0-47F3-8DE4-A88DD52BEA6C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3A089271-B396-47E5-A800-26BC0415E77B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3A089271-B396-47E5-A800-26BC0415E77B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3A089271-B396-47E5-A800-26BC0415E77B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3A089271-B396-47E5-A800-26BC0415E77B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E968BCC2-84D4-4FA0-A98B-C548C7014224}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E968BCC2-84D4-4FA0-A98B-C548C7014224}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E968BCC2-84D4-4FA0-A98B-C548C7014224}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E968BCC2-84D4-4FA0-A98B-C548C7014224}.Release|Any CPU.Build.0 = Release|Any CPU
+		{53168454-DC50-47FE-BC9F-3F3FFA961024}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{53168454-DC50-47FE-BC9F-3F3FFA961024}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{53168454-DC50-47FE-BC9F-3F3FFA961024}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{53168454-DC50-47FE-BC9F-3F3FFA961024}.Release|Any CPU.Build.0 = Release|Any CPU
+		{81F5F93F-87CD-4633-930B-4EC78257FCD8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{81F5F93F-87CD-4633-930B-4EC78257FCD8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{81F5F93F-87CD-4633-930B-4EC78257FCD8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{81F5F93F-87CD-4633-930B-4EC78257FCD8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B85CDB39-8368-42CE-8A9A-8EA80ED8940A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B85CDB39-8368-42CE-8A9A-8EA80ED8940A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B85CDB39-8368-42CE-8A9A-8EA80ED8940A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B85CDB39-8368-42CE-8A9A-8EA80ED8940A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BC797DEA-5277-4587-A9B7-9FE582E57345}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BC797DEA-5277-4587-A9B7-9FE582E57345}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BC797DEA-5277-4587-A9B7-9FE582E57345}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BC797DEA-5277-4587-A9B7-9FE582E57345}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9629E667-3AAD-4435-ABD0-8402AC4DBB69}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9629E667-3AAD-4435-ABD0-8402AC4DBB69}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9629E667-3AAD-4435-ABD0-8402AC4DBB69}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9629E667-3AAD-4435-ABD0-8402AC4DBB69}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F80EE593-4AF2-4024-A838-5974218C9473}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F80EE593-4AF2-4024-A838-5974218C9473}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F80EE593-4AF2-4024-A838-5974218C9473}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F80EE593-4AF2-4024-A838-5974218C9473}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

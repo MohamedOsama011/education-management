@@ -1,19 +1,21 @@
 # Quickstart Validation Guide — Sprint 1 Solution Foundation
 
-**Feature**: `specs/001-solution-foundation/spec.md` | **Date**: 2026-12-15
+**Feature**: `specs/001-solution-foundation/spec.md` | **Date**: 2026-12-15 | **Evidence run**: 2026-12-16
 
-> **Status of this guide**: the commands below are the target contract for the sprint. Per FR-016 they become authoritative documentation only after they exist and have been run successfully in a clean environment. During implementation, replace any command that differs and record the exact version output.
+> **Status of this guide**: the commands below were executed against the implemented foundation and are the authoritative local procedure. Observed versions and results are recorded in §5. Two items cannot be produced from a workstation — a green/red CI run (V6) and the clean-checkout timing baseline (V1) — and are marked as pending a remote pull request.
 
 ## 1. Prerequisites
 
-| Tool | Required | Verify with |
-| :--- | :--- | :--- |
-| .NET SDK 10.0.x | 10.0.x (LTS) | `dotnet --version` |
-| Node.js | 24 LTS (confirm Angular 22 `engines`) | `node --version` |
-| npm | bundled with Node 24 | `npm --version` |
-| Docker Desktop / Docker Engine with Compose v2 | current stable | `docker compose version` |
-| Git | current stable | `git --version` |
-| Free local ports | 5432 (configurable), 5080 (API), 4200 (frontend) | `netstat -ano | findstr :5432` (Windows) |
+| Tool | Required | Verify with | Observed on the evidence run |
+| :--- | :--- | :--- | :--- |
+| .NET SDK 10.0.x | 10.0.x (LTS) | `dotnet --version` | SDK 11.0.101 selected; `backend/global.json` pins `10.0.100` with `rollForward: latestMajor`; runtime `Microsoft.NETCore.App 10.0.16` |
+| Node.js | 24 LTS | `node --version` | v24.15.0 |
+| npm | bundled with Node 24 | `npm --version` | 11.12.1 |
+| Docker Desktop / Docker Engine with Compose v2 | current stable | `docker compose version` | Docker 29.10.1, Compose v5.8.1 |
+| PostgreSQL | 18 | `docker exec education-management-postgres-1 postgres --version` | 18.7 (`postgres:18-alpine`) |
+| Angular | 22 | `npx ng version` in `frontend/` | 22.3.1 |
+| Git | current stable | `git --version` | current stable |
+| Free local ports | configurable DB port, 5080 (API), 4200 (frontend) | `netstat -ano \| findstr :5432` (Windows) | 5432 was occupied by a native PostgreSQL service, so the container was published on **55432** |
 
 No production credential, licence key, or real student/guardian/child data is needed or permitted.
 
@@ -21,32 +23,36 @@ No production credential, licence key, or real student/guardian/child data is ne
 
 ```powershell
 # 1. Local database
-Copy-Item .env.example .env          # adjust POSTGRES_PORT if 5432 is taken
+Copy-Item .env.example .env          # set POSTGRES_PORT if 5432 is taken (reference machine: 55432)
 docker compose up -d postgres
 docker compose ps                    # expect the service to report healthy
 
-# 2. Backend
-dotnet restore backend/EducationManagement.sln --locked-mode   # locked mode is valid once T042 commits the lock files
-dotnet build   backend/EducationManagement.sln -warnaserror
-dotnet format  backend/EducationManagement.sln --verify-no-changes
+# 2. Backend gates (run from backend/ so backend/global.json pins the SDK)
+cd backend
+dotnet restore EducationManagement.sln --locked-mode
+dotnet build   EducationManagement.sln --no-restore -warnaserror
+dotnet format  EducationManagement.sln --verify-no-changes --no-restore
 
-# 3. Backend tests (unit + architecture; integration needs the test database)
-dotnet test backend/EducationManagement.sln --filter "Category!=Integration"
-$env:ConnectionStrings__Test = "Host=localhost;Port=5432;Database=education_management_test;Username=education;Password=<local-only>"
-dotnet test backend/EducationManagement.sln --filter "Category=Integration"
+# 3. Backend tests (unit + architecture need no database)
+dotnet test EducationManagement.sln --filter "Category!=Integration"
+$env:ConnectionStrings__Test = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management_test;Username=<user>;Password=<password>"
+dotnet test EducationManagement.sln --filter "Category=Integration"
 
-# 4. Run the API
-dotnet run --project backend/src/EducationManagement.API
-# expect: http://localhost:5080
+# 4. Run the API (http://localhost:5080)
+$env:ConnectionStrings__Default = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management;Username=<user>;Password=<password>"
+dotnet run --project src/EducationManagement.API
 
-# 5. Frontend
-cd frontend
+# 5. Frontend (http://localhost:4200)
+cd ../frontend
 npm ci
 npm start
-# expect: http://localhost:4200
 ```
 
-The Angular development server proxies API calls to the API origin, so no CORS configuration is introduced in this sprint.
+The API has no committed connection string. It reads `ConnectionStrings__Default` from the environment or user secrets and fails startup with a message that names the setting when it is missing or unparseable.
+
+The Angular development server proxies `/api` to the API origin, so no CORS configuration is introduced in this sprint.
+
+> Windows note: keep `.env` LF-only. A CRLF file makes the PostgreSQL container password include a trailing carriage return.
 
 ## 3. Validation scenarios
 
@@ -57,6 +63,8 @@ The Angular development server proxies API calls to the API origin, so no CORS c
 3. **Expected**: PostgreSQL healthy, API listening, frontend shell served.
 4. **Record**: elapsed time from checkout to running shell; must be under 20 minutes.
 
+**Recorded**: database, backend gates, and API start were exercised in roughly 4 minutes on an already-restored workstation (`docker compose up` → healthy ≈ 20 s, `dotnet build` ≈ 12 s, API start ≈ 2 s, shell served ≈ 4 s). A true clean-checkout timing (fresh clone, cold NuGet/npm caches) is **pending** because it needs a disposable clone and package downloads.
+
 ### V2 — Health signals (SC-004)
 
 ```powershell
@@ -65,6 +73,8 @@ Invoke-WebRequest http://localhost:5080/api/v1/health/ready -UseBasicParsing | S
 ```
 
 **Expected**: `200` / `Healthy` for both. Bodies contain no host, database name, user, or connection detail.
+
+**Recorded**: `live: 200 body='Healthy'`, `ready: 200 body='Healthy'`, `Cache-Control: no-store`, and a generated `X-Correlation-Id`. Bodies contained no connection detail.
 
 ### V3 — Database failure is distinguishable (SC-004)
 
@@ -77,17 +87,23 @@ docker compose start postgres
 
 **Expected**: readiness returns `503` / `Unhealthy` within 5 seconds; liveness still returns `200` / `Healthy`; readiness recovers after PostgreSQL restarts.
 
+**Recorded**: readiness `503` in **0.17 s**; liveness stayed `200 Healthy`; readiness returned `200 Healthy` again after `docker compose start postgres`.
+
 ### V4 — Frontend reaches the API
 
 Open `http://localhost:4200` in a browser.
 
 **Expected**: the placeholder shell renders and shows database connectivity as reachable; no business screen, login, or data grid appears. Stopping PostgreSQL and reloading shows an unreachable/offline state rather than an unhandled error.
 
+**Recorded**: `npm start` served the shell at `http://localhost:4200` (`200`, `<app-root>` present) and the dev proxy forwarded `GET http://localhost:4200/api/v1/health/ready` to the API (`200 Healthy`). Reachable/unreachable rendering is covered by the component and `HealthService` unit specs (5 tests passing); an interactive browser check of the offline state was not repeated on this run.
+
 ### V5 — Module boundaries are enforced (SC-002)
 
 Add a temporary reference from one module's `Application` code to another module's `Infrastructure` type, then rebuild and run the architecture tests.
 
 **Expected**: the build or architecture test fails and names the offending reference. Revert the change afterwards; a clean build passes.
+
+**Recorded**: a temporary `Scheduling.Application.BoundaryProbe` referencing `Attendance.Infrastructure.AttendanceDbContext` (plus a temporary project reference) built successfully and failed `ModuleIsolationTests.Modules_do_not_depend_on_another_modules_domain_or_infrastructure` with `Assert.Empty() Failure: Collection was not empty — EducationManagement.Modules.Scheduling: …`. After reverting, the build and all 10 architecture tests passed.
 
 ### V6 — CI gate behaves correctly (SC-003)
 
@@ -97,6 +113,8 @@ Add a temporary reference from one module's `Application` code to another module
 
 **Expected**: each introduces a failing run that identifies the violated check; no run requires a developer machine, a committed secret, or a pre-created database.
 
+**Status**: **pending** — requires a push to a GitHub remote. The workflow exists at `.github/workflows/ci.yml` and every gate it runs was executed locally with the same outcome (build `-warnaserror`, `dotnet format --verify-no-changes`, 30 backend tests, frontend build and 5 tests). The red scenarios (warning, failing test, formatting violation, forbidden module reference) were individually reproduced locally: V5 produced the architecture failure, and an earlier CRLF formatting defect produced `ENDOFLINE` errors that failed `dotnet format --verify-no-changes`.
+
 ### V7 — No migrations or business schema (SC-005, SC-009)
 
 ```powershell
@@ -104,6 +122,8 @@ Get-ChildItem -Recurse -Filter *.cs -Path backend | Select-String -Pattern "Migr
 ```
 
 **Expected**: no migration folder, no `DbSet`, and no `EnsureCreated`/`Migrate` call exists; the database contains zero application tables (`\dt` in `psql` shows only system catalogs).
+
+**Recorded**: the only matches were documentation comments and the guard test itself (`NoMigrationsGuardTests.cs`). No `Migrations/` folder exists under `backend/src`, and `information_schema.tables` reports **0** base tables in the `public` schema of `education_management_test` (asserted by `DbContextRegistrationTests.Public_schema_contains_no_application_tables`).
 
 ### V8 — No committed secrets (SC-006)
 
@@ -114,25 +134,45 @@ git grep -n -i "password=" -- ":!*.md"
 
 **Expected**: `.env` is untracked/ignored, no password or connection secret is committed, and `.env.example` contains placeholders only.
 
+**Recorded**: `.env` is untracked and ignored (`git ls-files .env` reports no tracked path); `git grep -n -i "password="` returned no match in tracked, non-markdown files; `.env.example` holds `replace-with-a-local-only-password`.
+
 ### V9 — MediatR gate and migration gate are visible
 
 **Expected**: no MediatR package reference exists in any project; the plan/tasks record that both `DEF-T13` and the `ADR-002` licence check must be resolved before migrations or mediator registration are added.
+
+**Recorded**: no `MediatR` reference exists in `backend/Directory.Packages.props` or any `*.csproj`; `tasks.md` guardrails, `plan.md`, and `research.md` §R16 record both gates.
 
 ## 4. Reset and troubleshooting
 
 | Symptom | Resolution |
 | :--- | :--- |
-| Port 5432 already in use | Set `POSTGRES_PORT` in `.env`, restart the service, and use the same port in the connection string |
+| Port 5432 already in use | Set `POSTGRES_PORT` in `.env`, restart the service, and use the same port in both connection strings (the reference machine used 55432) |
 | Docker daemon not running | Start Docker Desktop/Engine; `docker compose ps` should not error |
 | Stale volume or inconsistent schema | `docker compose down -v` then `docker compose up -d postgres`; no data is lost because no application data exists |
 | API starts but readiness is unhealthy | Check the container health (`docker compose ps`) and that `ConnectionStrings__Default` points at the running database |
 | API fails to start on configuration | The message names the missing setting and never prints the credential; set it via user secrets or environment variable |
 | Integration tests fail with a connection error | Ensure `ConnectionStrings__Test` points at `education_management_test`, created by the compose init script |
+| `dotnet` reports an SDK above 10 | Expected with `rollForward: latestMajor`; run backend commands from `backend/` so `global.json` applies, and confirm projects still target `net10.0` |
+| Database password rejected after editing `.env` | Recreate the container with `docker compose down && docker compose up -d postgres`; keep `.env` LF-only (Windows editors often write CRLF) |
 | Angular build fails on Node version | Switch to Node 24 LTS (`nvm use 24`) and confirm the Angular 22 engine range |
 | CI cannot restore in locked mode | Commit the regenerated lock files (`dotnet restore` then commit `packages.lock.json`) |
 
-## 5. Definition of done for this guide
+## 5. Definition of done and evidence
 
-- Every command in sections 2–3 has been executed successfully on a clean checkout.
-- The recorded versions (.NET SDK, Node, npm, Angular, PostgreSQL, Docker) match the plan.
-- Any command that changed during implementation is updated here before the sprint is declared complete.
+- Every command in sections 2–3 has been executed successfully, except V6 (needs a GitHub remote) and the clean-checkout timing half of V1.
+- The recorded versions (.NET SDK/runtime, Node, npm, Angular, PostgreSQL, Docker) are in §1.
+- Any command that changed during implementation is updated here.
+
+| Scenario | Result | Evidence |
+| :--- | :--- | :--- |
+| V1 | Partial | Local start-to-shell path completes in about 4 minutes; clean-checkout timing pending a disposable clone |
+| V2 | Pass | `200 Healthy` on both probes, `no-store`, correlation header echoed/generated |
+| V3 | Pass | Readiness `503` in 0.17 s, liveness `200`, readiness recovered to `200` |
+| V4 | Pass (proxy/unit level) | Shell `200` with `<app-root>`, dev proxy `200 Healthy`, 5 Vitest specs green |
+| V5 | Pass | `ModuleIsolationTests` failed for the injected `Scheduling → Attendance.Infrastructure` reference; reverted build and tests green |
+| V6 | Pending | Workflow committed; local equivalents of every gate green; red scenarios reproduced (format, architecture) |
+| V7 | Pass | No migration folder; `information_schema` base-table count `0` |
+| V8 | Pass | `.env` ignored/untracked, no `password=` match, placeholders only |
+| V9 | Pass | No MediatR package; `DEF-T13` / `ADR-002` recorded as open gates |
+
+Backend suite totals on the evidence run: **11 unit + 10 architecture + 9 integration = 30 tests passing**. Frontend: **5 tests passing**, production build succeeds.

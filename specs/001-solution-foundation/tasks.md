@@ -34,14 +34,14 @@ Web application layout from `plan.md`:
 
 **Purpose**: Repository and build scaffolding that every story depends on.
 
-- [ ] T001 Create the backend solution skeleton at `backend/EducationManagement.sln` with `backend/src/` and `backend/tests/` directories
-- [ ] T002 [P] Pin the .NET 10 SDK in `backend/global.json` (`rollForward: latestFeature`) per `research.md` R1
-- [ ] T003 [P] Create `backend/Directory.Build.props` with `Nullable=enable`, `TreatWarningsAsErrors=true`, `EnforceCodeStyleInBuild=true`, `AnalysisLevel=latest`, deterministic builds, and `RestorePackagesWithLockFile=true`
-- [ ] T004 [P] Create `backend/Directory.Packages.props` with central package versions for EF Core 10, Npgsql EF provider 10, `EFCore.NamingConventions`, Serilog, xUnit v3, `Microsoft.AspNetCore.Mvc.Testing`, ArchUnitNET, coverlet, and `Microsoft.AspNetCore.OpenApi`; record the resolved versions
-- [ ] T005 [P] Create `.editorconfig` at the repository root and `backend/.editorconfig` with naming, formatting, and analyzer severity rules per `research.md` R11
-- [ ] T006 [P] Create `.gitattributes` normalizing text files to LF per `research.md` R15
-- [ ] T007 [P] Extend `.gitignore` for `bin/`, `obj/`, `node_modules/`, `coverage/`, `.env`, `*.user`, and local secret files
-- [ ] T008 [P] Create `.env.example` documenting `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` placeholders only
+- [X] T001 Create the backend solution skeleton at `backend/EducationManagement.sln` with `backend/src/` and `backend/tests/` directories
+- [X] T002 [P] Pin the .NET 10 SDK in `backend/global.json` (`rollForward: latestFeature`) per `research.md` R1
+- [X] T003 [P] Create `backend/Directory.Build.props` with `Nullable=enable`, `TreatWarningsAsErrors=true`, `EnforceCodeStyleInBuild=true`, `AnalysisLevel=latest`, deterministic builds, and `RestorePackagesWithLockFile=true`
+- [X] T004 [P] Create `backend/Directory.Packages.props` with central package versions for EF Core 10, Npgsql EF provider 10, `EFCore.NamingConventions`, Serilog, xUnit v3, `Microsoft.AspNetCore.Mvc.Testing`, ArchUnitNET, coverlet, and `Microsoft.AspNetCore.OpenApi`; record the resolved versions
+- [X] T005 [P] Create `.editorconfig` at the repository root and `backend/.editorconfig` with naming, formatting, and analyzer severity rules per `research.md` R11
+- [X] T006 [P] Create `.gitattributes` normalizing text files to LF per `research.md` R15
+- [X] T007 [P] Extend `.gitignore` for `bin/`, `obj/`, `node_modules/`, `coverage/`, `.env`, `*.user`, and local secret files
+- [X] T008 [P] Create `.env.example` documenting `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` placeholders only
 
 ---
 
@@ -51,18 +51,18 @@ Web application layout from `plan.md`:
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T009 Create the seven module projects under `backend/src/EducationManagement.Modules.{IdentityAccess,TenantWorkspace,AcademicManagement,Scheduling,Attendance,StudentPayments,PlatformOperations}/`, each with `Domain/`, `Application/`, and `Infrastructure/` folders per `plan.md` project structure
-- [ ] T010 [P] Create `backend/src/EducationManagement.BuildingBlocks/` with `Persistence/`, `Observability/`, and `Errors/` folders
-- [ ] T011 [P] Create `backend/tests/EducationManagement.UnitTests/`, `EducationManagement.IntegrationTests/`, and `EducationManagement.ArchitectureTests/` projects with xUnit v3 and the packages from T004
-- [ ] T012 Add project references and solution entries in `backend/EducationManagement.sln` and the affected `*.csproj` files: API → the seven modules and BuildingBlocks; each module → BuildingBlocks; UnitTests → all modules and API; IntegrationTests → API; ArchitectureTests → all backend projects
-- [ ] T013 Define the module registration contract `IModuleRegistration` in `backend/src/EducationManagement.BuildingBlocks/Modules/IModuleRegistration.cs` so the API composes modules without touching their internals (Constitution III.6)
-- [ ] T014 Create the API host in `backend/src/EducationManagement.API/Program.cs` with startup configuration validation: a missing or unparseable `ConnectionStrings__Default` fails startup with a message naming the setting and no credential value (`data-model.md` §5). Also create `backend/src/EducationManagement.API/Properties/launchSettings.json` with the development URL `http://localhost:5080` that `quickstart.md` uses
-- [ ] T015 Implement `ModuleDbContext` in `backend/src/EducationManagement.BuildingBlocks/Persistence/ModuleDbContext.cs` with the `snake_case` naming convention applied, no `DbSet` properties, and no schema-creation call (`data-model.md` §2 rules 3–5, §4 naming and key conventions)
-- [ ] T016 Configure Serilog bootstrap logging and request logging in `backend/src/EducationManagement.API/Program.cs` plus `appsettings.json`/`appsettings.Development.json`, excluding bodies, credentials, and personal data (`research.md` R5)
-- [ ] T017 Implement correlation-ID middleware in `backend/src/EducationManagement.BuildingBlocks/Observability/CorrelationIdMiddleware.cs` honoring `contracts/api-conventions.md` §Correlation (1–64 chars, `[A-Za-z0-9._-]`, generate when absent)
-- [ ] T018 Implement problem-details error handling in `backend/src/EducationManagement.BuildingBlocks/Errors/` with stable error codes and no exception leakage, per `contracts/api-conventions.md` §Error response shape
-- [ ] T019 Configure the `/api/v1` route group and Development-only OpenAPI document at `/openapi/v1.json` in `backend/src/EducationManagement.API/Program.cs`, with the health probes mapped inside the same versioned group (`contracts/api-conventions.md` §Base path)
-- [ ] T020 Add unit tests for correlation-ID validation and the error-shape mapper in `backend/tests/EducationManagement.UnitTests/Observability/CorrelationIdTests.cs` and `backend/tests/EducationManagement.UnitTests/Errors/ProblemDetailsTests.cs` (SC-010)
+- [X] T009 Create the seven module projects under `backend/src/EducationManagement.Modules.{IdentityAccess,TenantWorkspace,AcademicManagement,Scheduling,Attendance,StudentPayments,PlatformOperations}/`, each with `Domain/`, `Application/`, and `Infrastructure/` folders per `plan.md` project structure
+- [X] T010 [P] Create `backend/src/EducationManagement.BuildingBlocks/` with `Persistence/`, `Observability/`, and `Errors/` folders
+- [X] T011 [P] Create `backend/tests/EducationManagement.UnitTests/`, `EducationManagement.IntegrationTests/`, and `EducationManagement.ArchitectureTests/` projects with xUnit v3 and the packages from T004
+- [X] T012 Add project references and solution entries in `backend/EducationManagement.sln` and the affected `*.csproj` files: API → the seven modules and BuildingBlocks; each module → BuildingBlocks; UnitTests → all modules and API; IntegrationTests → API; ArchitectureTests → all backend projects
+- [X] T013 Define the module registration contract `IModuleRegistration` in `backend/src/EducationManagement.BuildingBlocks/Modules/IModuleRegistration.cs` so the API composes modules without touching their internals (Constitution III.6)
+- [X] T014 Create the API host in `backend/src/EducationManagement.API/Program.cs` with startup configuration validation: a missing or unparseable `ConnectionStrings__Default` fails startup with a message naming the setting and no credential value (`data-model.md` §5). Also create `backend/src/EducationManagement.API/Properties/launchSettings.json` with the development URL `http://localhost:5080` that `quickstart.md` uses
+- [X] T015 Implement `ModuleDbContext` in `backend/src/EducationManagement.BuildingBlocks/Persistence/ModuleDbContext.cs` with the `snake_case` naming convention applied, no `DbSet` properties, and no schema-creation call (`data-model.md` §2 rules 3–5, §4 naming and key conventions)
+- [X] T016 Configure Serilog bootstrap logging and request logging in `backend/src/EducationManagement.API/Program.cs` plus `appsettings.json`/`appsettings.Development.json`, excluding bodies, credentials, and personal data (`research.md` R5)
+- [X] T017 Implement correlation-ID middleware in `backend/src/EducationManagement.BuildingBlocks/Observability/CorrelationIdMiddleware.cs` honoring `contracts/api-conventions.md` §Correlation (1–64 chars, `[A-Za-z0-9._-]`, generate when absent)
+- [X] T018 Implement problem-details error handling in `backend/src/EducationManagement.BuildingBlocks/Errors/` with stable error codes and no exception leakage, per `contracts/api-conventions.md` §Error response shape
+- [X] T019 Configure the `/api/v1` route group and Development-only OpenAPI document at `/openapi/v1.json` in `backend/src/EducationManagement.API/Program.cs`, with the health probes mapped inside the same versioned group (`contracts/api-conventions.md` §Base path)
+- [X] T020 Add unit tests for correlation-ID validation and the error-shape mapper in `backend/tests/EducationManagement.UnitTests/Observability/CorrelationIdTests.cs` and `backend/tests/EducationManagement.UnitTests/Errors/ProblemDetailsTests.cs` (SC-010)
 
 **Checkpoint**: Solution builds with warnings-as-errors; the API host starts and refuses invalid configuration.
 
@@ -76,16 +76,16 @@ Web application layout from `plan.md`:
 
 ### Implementation for User Story 1
 
-- [ ] T021 [US1] Create `compose.yaml` with a `postgres` service on `postgres:18-alpine`, `POSTGRES_PORT` mapping, named volume, `pg_isready` healthcheck, and `docker/postgres/init/01-databases.sql` creating `education_management` and `education_management_test` (`research.md` R12, FR-008)
-- [ ] T022 [P] [US1] Register the `NpgsqlDataSource` singleton and database health check wiring in `backend/src/EducationManagement.API/Program.cs` reading `ConnectionStrings__Default` (`data-model.md` §5)
-- [ ] T023 [P] [US1] Map `/api/v1/health/live` in `backend/src/EducationManagement.API/Health/LivenessEndpoint.cs` with no dependency checks and no-store caching (`contracts/health-endpoints.md` §GET /api/v1/health/live)
-- [ ] T024 [US1] Map `/api/v1/health/ready` in `backend/src/EducationManagement.API/Health/ReadinessEndpoint.cs` using the 5-second database probe with the plain-text writer and no detail leakage (`contracts/health-endpoints.md` §GET /api/v1/health/ready)
-- [ ] T025 [US1] Add integration tests in `backend/tests/EducationManagement.IntegrationTests/Health/HealthEndpointsTests.cs` asserting healthy responses, the 503-within-5-seconds behavior against an unreachable port, and absence of connection detail in bodies (`quickstart.md` V2–V3). Each test is tagged `[Trait("Category", "Integration")]` so the `quickstart.md` filters select it
-- [ ] T026 [US1] Scaffold the Angular 22 workspace in `frontend/` with standalone components, zoneless change detection, and no business route (`research.md` R13). Then add `frontend/.editorconfig` consistent with the repository baseline
-- [ ] T027 [P] [US1] Add `frontend/src/environments/environment.ts` with `apiBaseUrl` and `frontend/proxy.conf.json` wired into `frontend/angular.json` so the dev server proxies `/api` to the API
-- [ ] T028 [US1] Implement the placeholder shell in `frontend/src/app/app.component.ts`, `frontend/src/app/app.routes.ts`, `frontend/src/app/app.config.ts`, and `frontend/src/app/core/health/health.service.ts`, calling `/api/v1/health/ready` and rendering reachable/unreachable state
-- [ ] T029 [P] [US1] Add unit specs for the shell and `HealthService` in `frontend/src/app/app.component.spec.ts` and `frontend/src/app/core/health/health.service.spec.ts`
-- [ ] T030 [US1] Document prerequisites, start/stop/reset, API run, and frontend run in `README.md` after the commands exist (FR-016), then execute `quickstart.md` V1–V4 and record the observed results
+- [X] T021 [US1] Create `compose.yaml` with a `postgres` service on `postgres:18-alpine`, `POSTGRES_PORT` mapping, named volume, `pg_isready` healthcheck, and `docker/postgres/init/01-databases.sql` creating `education_management` and `education_management_test` (`research.md` R12, FR-008)
+- [X] T022 [P] [US1] Register the `NpgsqlDataSource` singleton and database health check wiring in `backend/src/EducationManagement.API/Program.cs` reading `ConnectionStrings__Default` (`data-model.md` §5)
+- [X] T023 [P] [US1] Map `/api/v1/health/live` in `backend/src/EducationManagement.API/Health/LivenessEndpoint.cs` with no dependency checks and no-store caching (`contracts/health-endpoints.md` §GET /api/v1/health/live)
+- [X] T024 [US1] Map `/api/v1/health/ready` in `backend/src/EducationManagement.API/Health/ReadinessEndpoint.cs` using the 5-second database probe with the plain-text writer and no detail leakage (`contracts/health-endpoints.md` §GET /api/v1/health/ready)
+- [X] T025 [US1] Add integration tests in `backend/tests/EducationManagement.IntegrationTests/Health/HealthEndpointsTests.cs` asserting healthy responses, the 503-within-5-seconds behavior against an unreachable port, and absence of connection detail in bodies (`quickstart.md` V2–V3). Each test is tagged `[Trait("Category", "Integration")]` so the `quickstart.md` filters select it
+- [X] T026 [US1] Scaffold the Angular 22 workspace in `frontend/` with standalone components, zoneless change detection, and no business route (`research.md` R13). Then add `frontend/.editorconfig` consistent with the repository baseline
+- [X] T027 [P] [US1] Add `frontend/src/environments/environment.ts` with `apiBaseUrl` and `frontend/proxy.conf.json` wired into `frontend/angular.json` so the dev server proxies `/api` to the API
+- [X] T028 [US1] Implement the placeholder shell in `frontend/src/app/app.component.ts`, `frontend/src/app/app.routes.ts`, `frontend/src/app/app.config.ts`, and `frontend/src/app/core/health/health.service.ts`, calling `/api/v1/health/ready` and rendering reachable/unreachable state
+- [X] T029 [P] [US1] Add unit specs for the shell and `HealthService` in `frontend/src/app/app.component.spec.ts` and `frontend/src/app/core/health/health.service.spec.ts`
+- [X] T030 [US1] Document prerequisites, start/stop/reset, API run, and frontend run in `README.md` after the commands exist (FR-016), then execute `quickstart.md` V1–V4 and record the observed results
 
 **Checkpoint**: User Story 1 is fully functional and testable on its own.
 
@@ -99,13 +99,13 @@ Web application layout from `plan.md`:
 
 ### Implementation for User Story 2
 
-- [ ] T031 [P] [US2] Create the seven module DbContexts (for example `backend/src/EducationManagement.Modules.IdentityAccess/Infrastructure/IdentityAccessDbContext.cs`) deriving from `ModuleDbContext`, with no entities and no `DbSet`, per `data-model.md` §2 table and rules 1–3
-- [ ] T032 [US2] Implement each module's `Add<Module>Module` registration method wiring its DbContext to the shared connection without `EnsureCreated` or `Migrate`, per `data-model.md` §2 rules 4–6
-- [ ] T033 [P] [US2] Add architecture tests in `backend/tests/EducationManagement.ArchitectureTests/ModuleIsolationTests.cs` rejecting references from one module to another module's `Domain`/`Infrastructure` types (Constitution III.7)
-- [ ] T034 [P] [US2] Add architecture tests in `backend/tests/EducationManagement.ArchitectureTests/BoundaryTests.cs` covering no cross-module DbContext use, API-only composition root references, BuildingBlocks purity, and no dependency cycles (Constitution III.6, III.8, III.12)
-- [ ] T035 [P] [US2] Add structural tests in `backend/tests/EducationManagement.ArchitectureTests/StructureTests.cs` asserting each module contains the three Clean Architecture folders and exactly one DbContext subtype
-- [ ] T036 [US2] Add integration tests in `backend/tests/EducationManagement.IntegrationTests/Persistence/DbContextRegistrationTests.cs` resolving all seven contexts and asserting `information_schema` reports zero application tables in the `public` schema (`data-model.md` §7). Each test is tagged `[Trait("Category", "Integration")]` so the `quickstart.md` filters select it
-- [ ] T037 [US2] Add a guard test in `backend/tests/EducationManagement.ArchitectureTests/NoMigrationsGuardTests.cs` failing if a `Migrations/` folder, `DbSet` property, `EnsureCreated`, or `Database.Migrate` appears, protecting `DEF-T13` (`spec.md` FR-006, SC-009)
+- [X] T031 [P] [US2] Create the seven module DbContexts (for example `backend/src/EducationManagement.Modules.IdentityAccess/Infrastructure/IdentityAccessDbContext.cs`) deriving from `ModuleDbContext`, with no entities and no `DbSet`, per `data-model.md` §2 table and rules 1–3
+- [X] T032 [US2] Implement each module's `Add<Module>Module` registration method wiring its DbContext to the shared connection without `EnsureCreated` or `Migrate`, per `data-model.md` §2 rules 4–6
+- [X] T033 [P] [US2] Add architecture tests in `backend/tests/EducationManagement.ArchitectureTests/ModuleIsolationTests.cs` rejecting references from one module to another module's `Domain`/`Infrastructure` types (Constitution III.7)
+- [X] T034 [P] [US2] Add architecture tests in `backend/tests/EducationManagement.ArchitectureTests/BoundaryTests.cs` covering no cross-module DbContext use, API-only composition root references, BuildingBlocks purity, and no dependency cycles (Constitution III.6, III.8, III.12)
+- [X] T035 [P] [US2] Add structural tests in `backend/tests/EducationManagement.ArchitectureTests/StructureTests.cs` asserting each module contains the three Clean Architecture folders and exactly one DbContext subtype
+- [X] T036 [US2] Add integration tests in `backend/tests/EducationManagement.IntegrationTests/Persistence/DbContextRegistrationTests.cs` resolving all seven contexts and asserting `information_schema` reports zero application tables in the `public` schema (`data-model.md` §7). Each test is tagged `[Trait("Category", "Integration")]` so the `quickstart.md` filters select it
+- [X] T037 [US2] Add a guard test in `backend/tests/EducationManagement.ArchitectureTests/NoMigrationsGuardTests.cs` failing if a `Migrations/` folder, `DbSet` property, `EnsureCreated`, or `Database.Migrate` appears, protecting `DEF-T13` (`spec.md` FR-006, SC-009)
 
 **Checkpoint**: Module boundaries and the no-migration guard are enforced by tests.
 
@@ -119,12 +119,12 @@ Web application layout from `plan.md`:
 
 ### Implementation for User Story 3
 
-- [ ] T038 [US3] Create `.github/workflows/ci.yml` with a `backend` job using `actions/setup-dotnet` 10.0.x, a `postgres:18-alpine` service container, a provisioning step that creates `education_management_test` with `psql` before the test step, `ConnectionStrings__Test` exported for that step, `dotnet restore` (locked mode enabled by T042), `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, and `dotnet test` (`research.md` R10)
-- [ ] T039 [P] [US3] Add a `frontend` job to `.github/workflows/ci.yml` using `actions/setup-node` 24, `npm ci`, `npm run build`, and headless unit tests
-- [ ] T040 [P] [US3] Configure workflow triggers for `pull_request` and pushes to `main`, with concurrency cancellation, in `.github/workflows/ci.yml`
-- [ ] T041 [US3] Enable coverage collection and artifact upload in `.github/workflows/ci.yml` using `--collect:"XPlat Code Coverage"`, with no numeric threshold (`spec.md` SC-003)
-- [ ] T042 [US3] Generate and commit the NuGet lock files, then change the CI restore in `.github/workflows/ci.yml` to `--locked-mode` (`research.md` R10)
-- [ ] T043 [US3] Execute `quickstart.md` V6 on a throwaway branch, confirm green and each red scenario, then record results in `specs/001-solution-foundation/quickstart.md` §5
+- [X] T038 [US3] Create `.github/workflows/ci.yml` with a `backend` job using `actions/setup-dotnet` 10.0.x, a `postgres:18-alpine` service container, a provisioning step that creates `education_management_test` with `psql` before the test step, `ConnectionStrings__Test` exported for that step, `dotnet restore` (locked mode enabled by T042), `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, and `dotnet test` (`research.md` R10)
+- [X] T039 [P] [US3] Add a `frontend` job to `.github/workflows/ci.yml` using `actions/setup-node` 24, `npm ci`, `npm run build`, and headless unit tests
+- [X] T040 [P] [US3] Configure workflow triggers for `pull_request` and pushes to `main`, with concurrency cancellation, in `.github/workflows/ci.yml`
+- [X] T041 [US3] Enable coverage collection and artifact upload in `.github/workflows/ci.yml` using `--collect:"XPlat Code Coverage"`, with no numeric threshold (`spec.md` SC-003)
+- [X] T042 [US3] Generate and commit the NuGet lock files, then change the CI restore in `.github/workflows/ci.yml` to `--locked-mode` (`research.md` R10)
+- [ ] T043 [US3] Execute `quickstart.md` V6 on a throwaway branch, confirm green and each red scenario, then record results in `specs/001-solution-foundation/quickstart.md` §5 — **pending**: needs a GitHub remote. Every gate was executed locally with the same outcome, and the formatting and architecture red scenarios were reproduced; see `quickstart.md` §3 V6 and §5.
 
 **Checkpoint**: The CI gate is green on a clean change and red on each listed violation.
 
@@ -138,9 +138,9 @@ Web application layout from `plan.md`:
 
 ### Implementation for User Story 4
 
-- [ ] T044 [US4] Create `CONTRIBUTING.md` documenting `NNN-short-name` branches, Conventional Commit types and scopes, squash merge, review expectations, and required CI checks (`research.md` R15)
-- [ ] T045 [P] [US4] Create `.github/pull_request_template.md` prompting for scope, verification evidence, and the constitution/security checklist
-- [ ] T046 [P] [US4] Document the protected-`main` setting and required status checks in `CONTRIBUTING.md`, noting that branch protection is a repository setting rather than a committed file
+- [X] T044 [US4] Create `CONTRIBUTING.md` documenting `NNN-short-name` branches, Conventional Commit types and scopes, squash merge, review expectations, and required CI checks (`research.md` R15)
+- [X] T045 [P] [US4] Create `.github/pull_request_template.md` prompting for scope, verification evidence, and the constitution/security checklist
+- [X] T046 [P] [US4] Document the protected-`main` setting and required status checks in `CONTRIBUTING.md`, noting that branch protection is a repository setting rather than a committed file
 - [ ] T047 [US4] Validate the convention by creating a sample `001-solution-foundation` commit, confirming `git log` history matches the documented format, and recording the check in `CONTRIBUTING.md`
 
 **Checkpoint**: User Story 4 is usable from documentation alone.
@@ -151,12 +151,12 @@ Web application layout from `plan.md`:
 
 **Purpose**: Final documentation, verification evidence, and governance guards.
 
-- [ ] T048 [P] Document exact build, test, format, architecture-check, and health-verification commands in `README.md` with troubleshooting for the `quickstart.md` §4 cases
-- [ ] T049 [P] Update `AGENTS.md` "Build/test status" with the exact commands and package boundaries now that scaffolding exists
-- [ ] T050 Execute the full `quickstart.md` validation matrix (V1–V9) on a clean environment and record the evidence and elapsed times in `specs/001-solution-foundation/quickstart.md` §5
-- [ ] T051 Verify no MediatR package, licence file, migration folder, business entity, or seed data exists, and record the `DEF-T13` and `ADR-002` follow-ups in `specs/001-solution-foundation/research.md` §R16
-- [ ] T052 Run the secret-hygiene review (`quickstart.md` V8): confirm `.env` is ignored, no credential is committed, and `.env.example` holds placeholders only
-- [ ] T053 Run the final gate: `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, all test projects, and the frontend build and unit tests, then confirm SC-001–SC-010 status in `specs/001-solution-foundation/spec.md`
+- [X] T048 [P] Document exact build, test, format, architecture-check, and health-verification commands in `README.md` with troubleshooting for the `quickstart.md` §4 cases
+- [X] T049 [P] Update `AGENTS.md` "Build/test status" with the exact commands and package boundaries now that scaffolding exists
+- [ ] T050 Execute the full `quickstart.md` validation matrix (V1–V9) on a clean environment and record the evidence and elapsed times in `specs/001-solution-foundation/quickstart.md` §5 — **pending** only for V6 (needs a GitHub remote) and the cold clean-checkout timing in V1; V2–V5 and V7–V9 evidence is recorded.
+- [X] T051 Verify no MediatR package, licence file, migration folder, business entity, or seed data exists, and record the `DEF-T13` and `ADR-002` follow-ups in `specs/001-solution-foundation/research.md` §R16
+- [X] T052 Run the secret-hygiene review (`quickstart.md` V8): confirm `.env` is ignored, no credential is committed, and `.env.example` holds placeholders only
+- [X] T053 Run the final gate: `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, all test projects, and the frontend build and unit tests, then confirm SC-001–SC-010 status in `specs/001-solution-foundation/spec.md`
 
 ---
 

@@ -3,12 +3,14 @@
 ## Repository state
 
 - Sprint 0 (documentation reconciliation) is complete. The repository contains
-  approved product/architecture governance documents and an empty application
-  scaffold location.
-- `backend/` and `frontend/` are still empty. There is no solution, package
-  manifest, build/test/lint config, CI, or runnable code.
+  approved product/architecture governance documents.
+- Sprint 1 (solution foundation) is implemented: a .NET 10 modular-monolith
+  backend, an Angular 22 shell, PostgreSQL via Docker Compose, health probes,
+  architecture and integration tests, and a CI workflow. `backend/` and
+  `frontend/` contain runnable scaffolding only — no business feature, entity,
+  table, migration, or seed data.
 - Do not invent commands or scaffold applications unless explicitly asked.
-- Application implementation has not started. Do not begin Sprint 1 automatically.
+- Do not begin Sprint 2 or any product feature automatically.
 - Git is initialized on branch `main` tracking `origin/main`. The reconciled
   Sprint 0 baseline is committed (`first commit`). Check `git status` for the
   current working-tree state before editing; do not assume a clean tree.
@@ -22,7 +24,8 @@
   - The first feature is `specs/001-solution-foundation/` (Sprint 1 solution
     foundation): `spec.md`, `checklists/requirements.md`, `plan.md`,
     `research.md`, `data-model.md`, `contracts/`, `quickstart.md`, and
-    `tasks.md`. No application code exists yet.
+    `tasks.md`. `tasks.md` records the completed tasks and the tasks that need a
+    remote GitHub run.
 
 ## Read first
 
@@ -166,5 +169,55 @@ Read in this order before proposing or changing anything:
 
 ## Build/test status
 
-No commands exist yet. `backend/` and `frontend/` are empty. Do not document
-commands that have not been created.
+All commands run from the repository root unless noted. Backend commands must run
+from `backend/` so `backend/global.json` pins the SDK (`10.0.100`,
+`rollForward: latestMajor`); every project targets `net10.0`.
+
+```powershell
+# Local database (creates education_management and education_management_test)
+Copy-Item .env.example .env
+docker compose up -d postgres
+
+# Backend gates
+cd backend
+dotnet restore EducationManagement.sln --locked-mode
+dotnet build EducationManagement.sln --no-restore -warnaserror
+dotnet format EducationManagement.sln --verify-no-changes --no-restore
+dotnet test EducationManagement.sln --filter "Category!=Integration"
+
+$env:ConnectionStrings__Test = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management_test;Username=<user>;Password=<password>"
+dotnet test EducationManagement.sln --filter "Category=Integration"
+
+# Run the API (http://localhost:5080)
+$env:ConnectionStrings__Default = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management;Username=<user>;Password=<password>"
+dotnet run --project src/EducationManagement.API
+
+# Frontend gates and dev server (http://localhost:4200)
+cd ../frontend
+npm ci
+npm run build
+npm test -- --watch=false
+npm start
+```
+
+Package boundaries:
+
+- `EducationManagement.API` is the only composition root; it references the
+  seven module projects and BuildingBlocks, and composes modules through
+  `IModuleRegistration`.
+- Each `EducationManagement.Modules.*` project references BuildingBlocks only and
+  owns exactly one DbContext; a module never references another module's
+  `Domain` or `Infrastructure` types.
+- `EducationManagement.BuildingBlocks` depends on no module and not on the API.
+- `EducationManagement.ArchitectureTests` references every backend project;
+  `EducationManagement.IntegrationTests` and `EducationManagement.UnitTests`
+  reference the API. Architecture tests fail on a forbidden reference, and a
+  guard test fails if a `Migrations/` folder, `DbSet<`, `EnsureCreated(`, or
+  `Database.Migrate(` appears under `backend/src`.
+
+CI (`.github/workflows/ci.yml`) runs a backend job (PostgreSQL 18 service
+container, locked restore, warnings-as-errors build, format verification, tests
+with coverage) and a frontend job (Node 24, `npm ci`, build, headless unit tests)
+on every pull request and push to `main`. Integration tests need
+`ConnectionStrings__Test`; they never fall back to the application database and
+never contain a credential.

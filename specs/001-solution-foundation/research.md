@@ -24,6 +24,8 @@ Each decision below resolves a Technical Context unknown, a dependency choice, o
 
 **Follow-up at scaffolding**: confirm the chosen Node major against the Angular 22 `engines` field; if Node 26 is listed, it may be adopted in place of 24.
 
+**Implementation note (2026-12-16)**: Node 24.15.0 satisfies the Angular 22 engine range and was used for the workspace. The bootstrap workstation has SDK 11.0.101 but no SDK 10 band, so `backend/global.json` pins `10.0.100` with `rollForward: latestMajor` instead of `latestFeature`; every project still targets `net10.0` and runs on the installed 10.0.16 runtime. Revisit to `latestFeature` once an SDK 10 band is installed.
+
 ---
 
 ## R2. Solution and module project structure
@@ -192,3 +194,12 @@ Runs on `pull_request` and pushes to `main`. No coverage threshold. No secret-sc
 | Angular 22 / Node 24 engine compatibility | Could force a Node major change | Verify `engines` at scaffolding; the plan's runtime choice is otherwise unaffected. |
 | PostgreSQL 19 availability | Tempting "newest" choice | Deliberately using 18.7; revisit after 19.1 and managed-service support. |
 | Integration tests without tables | Limited persistence coverage this sprint | Explicitly scoped: tests verify connectivity, provider wiring, and readiness behavior; table-level tests arrive with the first entities. |
+
+### Gate verification record (2026-12-16)
+
+- **Migration gate (`DEF-T13` / `DEF-15`)**: still unresolved. No `Migrations/` folder exists under `backend/src`; no `DbSet<`, `EnsureCreated(`, or `Database.Migrate(` call exists in source. `NoMigrationsGuardTests` fails the build if any of them reappears, and `DbContextRegistrationTests` asserts zero base tables in the `public` schema. The first sprint that needs schema must resolve `DEF-T13` before adding a migration.
+- **MediatR gate (`ADR-002` / `ARCH-04`)**: licence tier still unverified. No MediatR package appears in `Directory.Packages.props` or any project; no licence file was added. Resolve before the first command/handler slice.
+- **Node engine check**: Node 24.15.0 accepted by Angular 22.3.1; no change needed.
+- **PostgreSQL version**: `postgres:18-alpine` reports 18.7 and is the version used for every evidence run.
+- **SDK pin deviation**: `rollForward: latestMajor` (see §R1 implementation note) is the only deviation from this plan; it does not change the target framework.
+- **Deferred/legal gates**: no consent, retention, deletion, QR, suspension, schedule-conflict, or session-generation behavior was implemented or invented. No real children's data was processed; the test database contains no application tables and no seed data.

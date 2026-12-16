@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>EducationManagement.Modules.PlatformOperations</RootNamespace>
+    <AssemblyName>EducationManagement.Modules.PlatformOperations</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EducationManagement.BuildingBlocks\EducationManagement.BuildingBlocks.csproj" />
+  </ItemGroup>
+
+</Project>
