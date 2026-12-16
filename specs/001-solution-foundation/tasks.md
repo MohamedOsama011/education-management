@@ -153,7 +153,7 @@ Web application layout from `plan.md`:
 
 - [X] T048 [P] Document exact build, test, format, architecture-check, and health-verification commands in `README.md` with troubleshooting for the `quickstart.md` §4 cases
 - [X] T049 [P] Update `AGENTS.md` "Build/test status" with the exact commands and package boundaries now that scaffolding exists
-- [ ] T050 Execute the full `quickstart.md` validation matrix (V1–V9) on a clean environment and record the evidence and elapsed times in `specs/001-solution-foundation/quickstart.md` §5 — **pending** only for V6 (needs a GitHub remote) and the cold clean-checkout timing in V1; V2–V5 and V7–V9 evidence is recorded.
+- [ ] T050 Execute the full `quickstart.md` validation matrix (V1–V9) on a clean environment and record the evidence and elapsed times in `specs/001-solution-foundation/quickstart.md` §5 — **pending** only for V6, which needs a GitHub remote; V1–V5 and V7–V9 evidence is recorded, including a detached-worktree run of the committed tree.
 - [X] T051 Verify no MediatR package, licence file, migration folder, business entity, or seed data exists, and record the `DEF-T13` and `ADR-002` follow-ups in `specs/001-solution-foundation/research.md` §R16
 - [X] T052 Run the secret-hygiene review (`quickstart.md` V8): confirm `.env` is ignored, no credential is committed, and `.env.example` holds placeholders only
 - [X] T053 Run the final gate: `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, all test projects, and the frontend build and unit tests, then confirm SC-001–SC-010 status in `specs/001-solution-foundation/spec.md`

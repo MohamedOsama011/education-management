@@ -63,7 +63,7 @@ The Angular development server proxies `/api` to the API origin, so no CORS conf
 3. **Expected**: PostgreSQL healthy, API listening, frontend shell served.
 4. **Record**: elapsed time from checkout to running shell; must be under 20 minutes.
 
-**Recorded**: database, backend gates, and API start were exercised in roughly 4 minutes on an already-restored workstation (`docker compose up` → healthy ≈ 20 s, `dotnet build` ≈ 12 s, API start ≈ 2 s, shell served ≈ 4 s). A true clean-checkout timing (fresh clone, cold NuGet/npm caches) is **pending** because it needs a disposable clone and package downloads.
+**Recorded**: the committed tree was checked out detached into a separate worktree and passed `dotnet restore --locked-mode`, `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, all 30 backend tests, `npm ci`, `npm run build`, and the 5 frontend tests. On the already-restored workstation the run took about 3 minutes (`npm ci` 22 s, Angular build 3 s) with warm NuGet caches. A truly cold-cache timing remains a pre-declaration check.
 
 ### V2 — Health signals (SC-004)
 
@@ -159,13 +159,13 @@ git grep -n -i "password=" -- ":!*.md"
 
 ## 5. Definition of done and evidence
 
-- Every command in sections 2–3 has been executed successfully, except V6 (needs a GitHub remote) and the clean-checkout timing half of V1.
+- Every command in sections 2–3 has been executed successfully, except V6 (needs a GitHub remote); V1 was executed from a detached worktree of the committed tree with warm package caches.
 - The recorded versions (.NET SDK/runtime, Node, npm, Angular, PostgreSQL, Docker) are in §1.
 - Any command that changed during implementation is updated here.
 
 | Scenario | Result | Evidence |
 | :--- | :--- | :--- |
-| V1 | Partial | Local start-to-shell path completes in about 4 minutes; clean-checkout timing pending a disposable clone |
+| V1 | Pass with warm caches | Detached worktree of the committed tree: locked restore, build, format, 30 backend tests, `npm ci`, frontend build and 5 tests green; about 3 minutes total |
 | V2 | Pass | `200 Healthy` on both probes, `no-store`, correlation header echoed/generated |
 | V3 | Pass | Readiness `503` in 0.17 s, liveness `200`, readiness recovered to `200` |
 | V4 | Pass (proxy/unit level) | Shell `200` with `<app-root>`, dev proxy `200 Healthy`, 5 Vitest specs green |

@@ -161,7 +161,7 @@ A new contributor can follow the repository's branch, commit, and pull-request c
 
 | Criterion | Status | Basis |
 | :--- | :--- | :--- |
-| SC-001 | Met locally, timing baseline partial | Database → API → shell path succeeds with the documented steps; measured at about 4 minutes on an already-restored workstation. A cold clean-checkout timing needs a disposable clone and remains a pre-declaration check. |
+| SC-001 | Met with warm caches | Database → API → shell path succeeds with the documented steps; a detached worktree of the committed tree restored, built, formatted, tested, and served the shell in about 3 minutes. A cold-cache timing remains a pre-declaration check. |
 | SC-002 | Met | 10 architecture tests enforce BuildingBlocks purity, API-only composition, module Domain/Infrastructure isolation, no cycles, and the Clean Architecture folder shape. A deliberately injected `Scheduling → Attendance.Infrastructure` reference failed `ModuleIsolationTests`. |
 | SC-003 | Workflow implemented, run pending | `.github/workflows/ci.yml` runs both jobs with coverage upload and no numeric threshold; every gate was executed locally green, and the format and architecture red scenarios were reproduced. A remote pull request run is outstanding. |
 | SC-004 | Met | Readiness `503` in 0.17 s against a stopped database, liveness `200`, readiness recovered to `200`; 9 integration tests cover healthy, unhealthy, and non-disclosure behaviour. |
