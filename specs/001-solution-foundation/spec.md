@@ -166,7 +166,7 @@ A new contributor can follow the repository's branch, commit, and pull-request c
 | SC-003 | Workflow implemented, run pending | `.github/workflows/ci.yml` runs both jobs with coverage upload and no numeric threshold; every gate was executed locally green, and the format and architecture red scenarios were reproduced. A remote pull request run is outstanding. |
 | SC-004 | Met | Readiness `503` in 0.17 s against a stopped database, liveness `200`, readiness recovered to `200`; 9 integration tests cover healthy, unhealthy, and non-disclosure behaviour. |
 | SC-005 | Met | Zero entities (`Model.GetEntityTypes()` empty for all seven contexts) and zero base tables in the `public` schema; no business endpoint or seed data exists. |
-| SC-006 | Met | `.env` untracked and ignored, no credential in tracked files, `.env.example` placeholders only. |
+| SC-006 | Met | `.env` untracked and ignored; no developer/staging/production credential committed. The only `password=` occurrences are the `.env.example` placeholder, the ephemeral CI service-container password, and two test fixtures used to prove redaction. |
 | SC-007 | Met except V6 | Every documented setup, run, build, test, format, and health command was executed successfully on the evidence run; the CI scenario (V6) needs a GitHub remote. |
 | SC-008 | Met | `CONTRIBUTING.md` documents branches, Conventional Commit types and scopes, PR template, squash merge, review expectations, required checks, and branch protection. |
 | SC-009 | Met | No migration folder or schema-creation call exists and a guard test enforces their absence; no real child, guardian, or student data was used. |

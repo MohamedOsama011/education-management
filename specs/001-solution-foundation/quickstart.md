@@ -134,7 +134,14 @@ git grep -n -i "password=" -- ":!*.md"
 
 **Expected**: `.env` is untracked/ignored, no password or connection secret is committed, and `.env.example` contains placeholders only.
 
-**Recorded**: `.env` is untracked and ignored (`git ls-files .env` reports no tracked path); `git grep -n -i "password="` returned no match in tracked, non-markdown files; `.env.example` holds `replace-with-a-local-only-password`.
+**Recorded**: `.env` is untracked and ignored (`git ls-files .env` reports no tracked path) and `.env.example` holds `replace-with-a-local-only-password`. A scan of `HEAD` (`git grep -n -i -E "password=|secret=|api[_-]?key=" HEAD -- ':!*.md' ':!*.lock.json'`) returns only:
+
+- `.env.example` — the placeholder above;
+- `.github/workflows/ci.yml` — `education_ci_only`, the fixed password of the ephemeral `postgres:18-alpine` service container that exists only for the duration of a CI job and is discarded with it;
+- `backend/tests/.../TestDatabase.cs` — an example string inside an error message that ends in `Password=...`;
+- `backend/tests/.../ProblemDetailsTests.cs` — a fixture value (`Password=secret`) used to prove error responses redact credentials.
+
+None is a usable credential: no developer, staging, or production secret is committed, and no committed value grants access to any persistent system.
 
 ### V9 — MediatR gate and migration gate are visible
 
