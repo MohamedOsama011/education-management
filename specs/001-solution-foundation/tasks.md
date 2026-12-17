@@ -249,3 +249,9 @@ Task: "No-migrations guard in backend/tests/EducationManagement.ArchitectureTest
 - [X] T056 Align the SDK pin with the plan or record an approved amendment, per `plan.md` §Technical Context / T002 (`partial`). Evidence: `backend/global.json` pins `10.0.100` with `rollForward: latestMajor` (documented deviation because no SDK 10 band is installed), while the plan pins the 10.0.x line with `latestFeature`. Either install an SDK 10 feature band and restore `latestFeature`, or obtain approval to amend the plan and update the README/research notes accordingly.
 - [X] T057 Add unit tests for startup configuration validation of a missing and a malformed `ConnectionStrings__Default`, per spec §Edge Cases / T014 (`partial`). Evidence: `StartupConfiguration.GetValidatedConnectionString` implements the behaviour but no test in `backend/tests/EducationManagement.UnitTests/` covers it. Target file: `backend/tests/EducationManagement.UnitTests/Configuration/StartupConfigurationTests.cs`.
 
+---
+
+## Phase 9: Convergence
+
+- [ ] T058 Configure two-stage Serilog bootstrap logging so startup failures are logged and flushed through Serilog, per T016 (`partial`). Evidence: `Program.cs` validates `ConnectionStrings__Default` before `UseSerilog` and has no `CreateBootstrapLogger`/`CloseAndFlush`; running the API without a connection string exits with an unhandled runtime exception on stderr and no Serilog output. Wrap host startup in a bootstrap logger plus `try`/`catch`/`finally` that logs the failure and closes the logger. Target file: `backend/src/EducationManagement.API/Program.cs`.
+
