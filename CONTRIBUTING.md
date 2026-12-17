@@ -78,16 +78,21 @@ commit messages.
 ## Protected `main`
 
 Branch protection is a repository setting, not a committed file, so it cannot be
-version-controlled. Configure it once in **Settings → Branches → `main`**:
+version-controlled. It is applied to `main` and must stay in place:
 
-- Require a pull request before merging, with at least one approval.
-- Require review from Code Owners when a `CODEOWNERS` file exists.
 - Require status checks to pass before merging, and select both CI check names
   listed above.
 - Require branches to be up to date before merging.
 - Require conversation resolution before merging.
-- Block force pushes and deletions.
-- Allow squash merging only, so the history stays linear.
+- Require linear history; block force pushes and deletions.
+- Allow squash merging only, so the history stays linear; delete the branch after
+  merge.
+
+Review is a team policy: at least one approval from a reviewer who did not author
+the change. It is **not** yet enforced by the protection rule because the
+repository currently has a single maintainer and GitHub does not count
+self-approval; add `required_pull_request_reviews` as soon as a second reviewer
+has write access.
 
 With the GitHub CLI the same intent is:
 
@@ -95,10 +100,17 @@ With the GitHub CLI the same intent is:
 gh api --method PUT repos/{owner}/{repo}/branches/main/protection \
   --field required_status_checks='{"strict":true,"contexts":["Backend (build, format, tests)","Frontend (build, unit tests)"]}' \
   --field enforce_admins=true \
-  --field required_pull_request_reviews='{"required_approving_review_count":1}' \
   --field restrictions=null \
+  --field required_conversation_resolution=true \
+  --field required_linear_history=true \
   --field allow_force_pushes=false \
   --field allow_deletions=false
+
+gh api --method PATCH repos/{owner}/{repo} \
+  --field allow_squash_merge=true \
+  --field allow_merge_commit=false \
+  --field allow_rebase_merge=false \
+  --field delete_branch_on_merge=true
 ```
 
 Repository administrators must verify the check names after the first workflow

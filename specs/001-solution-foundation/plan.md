@@ -14,7 +14,7 @@ No business entities, tables, endpoints, authentication, background jobs, or see
 
 ## Technical Context
 
-**Language/Version**: C# 14 on .NET 10 (LTS, supported to 2028-11-14). SDK pinned to the 10.0.x line through `global.json` with `rollForward: latestFeature`. TypeScript as shipped with Angular 22, on Node.js 24 LTS (maintenance support to 2028-04-30; Angular 22's supported Node range must be confirmed at scaffolding time before considering Node 26).
+**Language/Version**: C# 14 on .NET 10 (LTS, supported to 2028-11-14). SDK pinned through `global.json` to `10.0.100` with `rollForward: latestMajor` (amended 2026-12-16: the bootstrap workstation carries SDK 11.0.101 only, so a stricter `latestFeature` pin cannot resolve locally; CI installs `10.0.x` explicitly and every project targets `net10.0`). TypeScript as shipped with Angular 22, on Node.js 24 LTS (maintenance support to 2028-04-30; Angular 22's supported Node range must be confirmed at scaffolding time before considering Node 26).
 
 **Primary Dependencies**: ASP.NET Core 10 (controllers, health checks, ProblemDetails, built-in OpenAPI), EF Core 10, Npgsql EF Core provider 10, `EFCore.NamingConventions` (snake_case model convention), Serilog (`Serilog.AspNetCore`), Angular 22 (standalone components, zoneless), xUnit v3 with `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio`, `Microsoft.AspNetCore.Mvc.Testing` (integration host), ArchUnitNET (architecture rules), `coverlet.collector` (coverage reporting only). MediatR and FluentValidation are **not** added in this sprint: MediatR is licence-gated, and validation has nothing to validate yet. FluentAssertions is deliberately avoided because of its commercial licence change; xUnit assertions are sufficient.
 
@@ -77,7 +77,7 @@ specs/001-solution-foundation/
 ```text
 backend/
   EducationManagement.sln
-  global.json                     # .NET 10 SDK pin, rollForward: latestFeature
+  global.json                     # SDK pin 10.0.100, rollForward: latestMajor
   Directory.Build.props           # nullable, analyzers, warnings-as-errors, deterministic build
   Directory.Packages.props        # central package management
   .editorconfig                   # backend formatting/analyzer rules

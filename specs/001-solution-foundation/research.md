@@ -24,7 +24,7 @@ Each decision below resolves a Technical Context unknown, a dependency choice, o
 
 **Follow-up at scaffolding**: confirm the chosen Node major against the Angular 22 `engines` field; if Node 26 is listed, it may be adopted in place of 24.
 
-**Implementation note (2026-12-16)**: Node 24.15.0 satisfies the Angular 22 engine range and was used for the workspace. The bootstrap workstation has SDK 11.0.101 but no SDK 10 band, so `backend/global.json` pins `10.0.100` with `rollForward: latestMajor` instead of `latestFeature`; every project still targets `net10.0` and runs on the installed 10.0.16 runtime. Revisit to `latestFeature` once an SDK 10 band is installed.
+**Implementation note (2026-12-16)**: Node 24.15.0 satisfies the Angular 22 engine range and was used for the workspace. The bootstrap workstation has SDK 11.0.101 but no SDK 10 band, so `backend/global.json` pins `10.0.100` with `rollForward: latestMajor`; every project still targets `net10.0` and runs on the installed 10.0.16 runtime. This deviation was accepted as an approved plan amendment on 2026-12-16 (`plan.md` §Technical Context) rather than as a future revisit, because CI installs `10.0.x` explicitly through `actions/setup-dotnet`.
 
 ---
 

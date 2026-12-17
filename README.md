@@ -157,7 +157,7 @@ npm test -- --watch=false
 
 ### Notes and known deviations
 
-- The bootstrap machine has SDK 11.0.101 and no SDK 10 band, so `backend/global.json` pins `10.0.100` with `rollForward: latestMajor` instead of `latestFeature` from `research.md` §R1. All projects still target `net10.0` and run on the .NET 10 runtime.
+- The bootstrap machine has SDK 11.0.101 and no SDK 10 band, so `backend/global.json` pins `10.0.100` with `rollForward: latestMajor`; CI installs `10.0.x` explicitly. The deviation is recorded as an approved amendment in `plan.md` §Technical Context and `research.md` §R1. All projects target `net10.0` and run on the .NET 10 runtime.
 - NuGet lock files are committed (`RestorePackagesWithLockFile`); CI restores with `--locked-mode`. Regenerate and commit them when a package version changes.
 - Migration generation stays blocked by `DEF-T13` / `DEF-15`; MediatR stays out until the `ADR-002` licence tier is verified. A guard test fails if a `Migrations/` folder, `DbSet<`, `EnsureCreated(`, or `Database.Migrate(` appears under `backend/src`.
 
