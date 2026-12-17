@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>EducationManagement.API</RootNamespace>
+    <AssemblyName>EducationManagement.API</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EducationManagement.BuildingBlocks\EducationManagement.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\EducationManagement.Modules.AcademicManagement\EducationManagement.Modules.AcademicManagement.csproj" />
+    <ProjectReference Include="..\EducationManagement.Modules.Attendance\EducationManagement.Modules.Attendance.csproj" />
+    <ProjectReference Include="..\EducationManagement.Modules.IdentityAccess\EducationManagement.Modules.IdentityAccess.csproj" />
+    <ProjectReference Include="..\EducationManagement.Modules.PlatformOperations\EducationManagement.Modules.PlatformOperations.csproj" />
+    <ProjectReference Include="..\EducationManagement.Modules.Scheduling\EducationManagement.Modules.Scheduling.csproj" />
+    <ProjectReference Include="..\EducationManagement.Modules.StudentPayments\EducationManagement.Modules.StudentPayments.csproj" />
+    <ProjectReference Include="..\EducationManagement.Modules.TenantWorkspace\EducationManagement.Modules.TenantWorkspace.csproj" />
+  </ItemGroup>
+
+</Project>

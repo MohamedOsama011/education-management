@@ -254,6 +254,8 @@ Cross-module foreign keys are allowed only when they enforce a hard invariant. T
 5. Delete behavior is `RESTRICT` by default. `CASCADE` is allowed only for owned link/child tables where the parent deletion is explicitly permitted by the domain. Never cascade across a module boundary.
 6. Composite Tenant-aware foreign keys are required for Tenant-owned relationships where the referenced table exposes `(tenant_id, id)`.
 7. A cross-module FK must not create a circular module dependency. If it would, use a contract and application validation instead.
+8. Database foreign keys are not compile-time project references. A module does not reference the owning module's project, data context, or entities merely because a FK exists. The dependency graph in section 5 describes code-level references only.
+9. The approved bidirectional `tenants.owner_user_id` → `users.id` and `tenant_memberships.tenant_id` → `tenants.id` FK pair is not a code cycle. It is resolved by staged migration order in section 6: Identity & Access creates `users` first, Tenant Workspace creates `tenants` next, and Identity & Access then adds `tenant_memberships`.
 
 ---
 
@@ -277,6 +279,7 @@ Academic Management ────────┘
 Rules:
 
 - Arrows show allowed compile-time references to public contracts, not table access.
+- The graph is a code-dependency graph only. A database FK between two modules adds no edge here and does not authorize a project reference. The `tenants`/`tenant_memberships` FK pair is handled by staged migration order, not by a code cycle.
 - `Platform Operations` may call contracts in any module; no module may call Platform Operations' internals.
 - `Student Payments` may call Academic Management and Scheduling contracts; it must not query their tables.
 - `Attendance` may call Academic Management and Scheduling contracts; it must not query their tables.

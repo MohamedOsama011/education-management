@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>EducationManagement.UnitTests</RootNamespace>
+    <AssemblyName>EducationManagement.UnitTests</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EducationManagement.API\EducationManagement.API.csproj" />
+    <ProjectReference Include="..\..\src\EducationManagement.BuildingBlocks\EducationManagement.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\src\EducationManagement.Modules.AcademicManagement\EducationManagement.Modules.AcademicManagement.csproj" />
+    <ProjectReference Include="..\..\src\EducationManagement.Modules.Attendance\EducationManagement.Modules.Attendance.csproj" />
+    <ProjectReference Include="..\..\src\EducationManagement.Modules.IdentityAccess\EducationManagement.Modules.IdentityAccess.csproj" />
+    <ProjectReference Include="..\..\src\EducationManagement.Modules.PlatformOperations\EducationManagement.Modules.PlatformOperations.csproj" />
+    <ProjectReference Include="..\..\src\EducationManagement.Modules.Scheduling\EducationManagement.Modules.Scheduling.csproj" />
+    <ProjectReference Include="..\..\src\EducationManagement.Modules.StudentPayments\EducationManagement.Modules.StudentPayments.csproj" />
+    <ProjectReference Include="..\..\src\EducationManagement.Modules.TenantWorkspace\EducationManagement.Modules.TenantWorkspace.csproj" />
+  </ItemGroup>
+
+</Project>

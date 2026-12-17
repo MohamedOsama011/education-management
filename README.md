@@ -2,7 +2,7 @@
 
 Multi-tenant SaaS for independent teachers in Egypt: students, academic years, groups, sessions, QR/manual attendance, optional same-subject makeup attendance, and status-only student payment tracking (`Paid`/`Unpaid`).
 
-**Status:** Sprint 0 (documentation reconciliation) complete. Application implementation has not started. `backend/` and `frontend/` are intentionally empty.
+**Status:** Sprint 0 (documentation reconciliation) complete. Sprint 1 (solution foundation) is implemented: a buildable .NET 10 modular-monolith backend, an Angular 22 shell, PostgreSQL via Docker Compose, health probes, architecture tests, and a CI gate. No business feature, entity, table, migration, or seed data exists yet.
 
 **Baseline date:** 14 December 2026
 
@@ -27,6 +27,36 @@ Architecture Decision Records live in [`docs/architecture/decisions/`](docs/arch
 
 The Sprint 0 completion record and recommended Sprint 1 plan are in [`docs/governance/SPRINT-0-VERIFICATION-REPORT.md`](docs/governance/SPRINT-0-VERIFICATION-REPORT.md).
 
+## Spec-Driven Development with Spec Kit
+
+The repository is initialized with [GitHub Spec Kit](https://github.com/github/spec-kit) 1.5.0 using the `opencode` integration and PowerShell scripts. The ratified engineering constitution remains at [`.specify/memory/constitution.md`](.specify/memory/constitution.md); Spec Kit templates, scripts, integration metadata, and the bundled SDD workflow live under `.specify/`.
+
+Run Spec Kit commands inside OpenCode using dotted notation:
+
+| Command | Purpose |
+| :--- | :--- |
+| `/speckit.constitution` | Create or amend project principles. Only an approved amendment may replace the ratified constitution. |
+| `/speckit.specify` | Create or update a feature specification from a natural-language description. |
+| `/speckit.clarify` | Resolve ambiguous requirements before planning. |
+| `/speckit.plan` | Produce the implementation plan and design artifacts. |
+| `/speckit.tasks` | Break the plan into actionable tasks. |
+| `/speckit.analyze` | Check consistency across spec, plan, and tasks. |
+| `/speckit.checklist` | Generate a feature-specific quality checklist. |
+| `/speckit.implement` | Execute the task list. |
+| `/speckit.converge` | Compare implementation with the artifacts and append remaining work. |
+
+The first feature is [`specs/001-solution-foundation/`](specs/001-solution-foundation/spec.md) for the Sprint 1 solution foundation. It contains the specification, a requirements checklist, the implementation plan, research decisions, the persistence design, API contracts, a quickstart validation guide, and an ordered task list. Spec Kit artifacts do not override the PRD, Domain Model, ERD, Architecture, Decision Register, or Constitution. If a generated artifact conflicts with the approved baseline or requests a deferred/legally blocked feature, stop and report it.
+
+The Specify CLI is installed with `uv tool`:
+
+```powershell
+uv tool install specify-cli==1.5.0
+& "$env:USERPROFILE\.local\bin\specify.exe" version
+& "$env:USERPROFILE\.local\bin\specify.exe" integration status
+```
+
+If `%USERPROFILE%\.local\bin` is already on `PATH`, the shorter `specify` command works.
+
 ## Precedence
 
 1. **PRD** governs product scope and requirements.
@@ -41,20 +71,109 @@ No document silently overrides another. Report conflicts instead of guessing.
 
 ```text
 .
-├── AGENTS.md
-├── README.md
-├── .specify/memory/constitution.md
-├── docs/
-│   ├── product/          # PRD, Domain Model, ERD
-│   ├── architecture/     # Architecture, module ownership, ADRs
-│   └── governance/       # Decision Register, Glossary, Deferred/Legal
-├── backend/              # Empty until Sprint 1 is explicitly authorized
-└── frontend/             # Empty until Sprint 1 is explicitly authorized
+|-- AGENTS.md
+|-- CONTRIBUTING.md
+|-- README.md
+|-- compose.yaml
+|-- .env.example
+|-- .github/
+|   |-- pull_request_template.md
+|   `-- workflows/ci.yml
+|-- .specify/            # Constitution, Spec Kit templates, scripts, workflow
+|-- .opencode/commands/  # Spec Kit slash commands for OpenCode
+|-- docs/                # Product, architecture, and governance baseline
+|-- specs/               # Feature specifications and plans
+|-- backend/
+|   |-- global.json
+|   |-- Directory.Build.props
+|   |-- Directory.Packages.props
+|   |-- EducationManagement.sln
+|   |-- src/
+|   |   |-- EducationManagement.API/
+|   |   |-- EducationManagement.BuildingBlocks/
+|   |   `-- EducationManagement.Modules.{IdentityAccess,TenantWorkspace,AcademicManagement,Scheduling,Attendance,StudentPayments,PlatformOperations}/
+|   `-- tests/
+|       |-- EducationManagement.UnitTests/
+|       |-- EducationManagement.IntegrationTests/
+|       `-- EducationManagement.ArchitectureTests/
+|-- docker/postgres/init/01-databases.sql
+`-- frontend/
 ```
 
-## Build and test status
+Each module project has `Domain/`, `Application/`, and `Infrastructure/` folders and exactly one DbContext. The API is the only composition root.
 
-No build, test, lint, or migration commands exist yet. No solution, package manifest, CI workflow, or runnable code has been created. Do not document or invent commands before Sprint 1 scaffolding exists.
+## Build and test
+
+Prerequisites: .NET SDK 10 (pinned in `backend/global.json`), Node.js 24 with npm, and Docker Desktop or Docker Engine with Compose v2. No production credential or real student data is needed or permitted.
+
+### Local database
+
+```powershell
+Copy-Item .env.example .env      # set POSTGRES_PORT if 5432 is already in use
+docker compose up -d postgres
+docker compose ps                # expect the postgres service to report healthy
+```
+
+`docker/postgres/init/01-databases.sql` creates both `education_management` and `education_management_test`. Connection strings are never committed; supply them through environment variables or user secrets.
+
+### Backend
+
+Run these from `backend/` so `global.json` applies:
+
+```powershell
+cd backend
+dotnet restore EducationManagement.sln --locked-mode
+dotnet build EducationManagement.sln --no-restore -warnaserror
+dotnet format EducationManagement.sln --verify-no-changes --no-restore
+
+# Unit and architecture tests (no database needed)
+dotnet test EducationManagement.sln --filter "Category!=Integration"
+
+# Integration tests (need the test database created by the compose init script)
+$env:ConnectionStrings__Test = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management_test;Username=<user>;Password=<password>"
+dotnet test EducationManagement.sln --filter "Category=Integration"
+```
+
+### Run the API and the shell
+
+```powershell
+$env:ConnectionStrings__Default = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management;Username=<user>;Password=<password>"
+dotnet run --project src/EducationManagement.API     # http://localhost:5080
+
+cd ../frontend
+npm ci
+npm start                                           # http://localhost:4200
+```
+
+The Angular development server proxies `/api` to `http://localhost:5080` (`frontend/proxy.conf.json`), so no CORS configuration exists in this sprint. Health probes are `GET /api/v1/health/live` and `GET /api/v1/health/ready`; both return `text/plain` `Healthy` or `Unhealthy`, readiness returns `503` when PostgreSQL is unreachable within 5 seconds, and both respond with `Cache-Control: no-store`.
+
+### Frontend checks
+
+```powershell
+cd frontend
+npm run build
+npm test -- --watch=false
+```
+
+### Notes and known deviations
+
+- The bootstrap machine has SDK 11.0.101 and no SDK 10 band, so `backend/global.json` pins `10.0.100` with `rollForward: latestMajor`; CI installs `10.0.x` explicitly. The deviation is recorded as an approved amendment in `plan.md` §Technical Context and `research.md` §R1. All projects target `net10.0` and run on the .NET 10 runtime.
+- NuGet lock files are committed (`RestorePackagesWithLockFile`); CI restores with `--locked-mode`. Regenerate and commit them when a package version changes.
+- Migration generation stays blocked by `DEF-T13` / `DEF-15`; MediatR stays out until the `ADR-002` licence tier is verified. A guard test fails if a `Migrations/` folder, `DbSet<`, `EnsureCreated(`, or `Database.Migrate(` appears under `backend/src`.
+
+### Troubleshooting
+
+| Symptom | Resolution |
+| :--- | :--- |
+| Port 5432 already in use | Set `POSTGRES_PORT` in `.env`, restart the service, and use the same port in both connection strings |
+| Docker daemon not running | Start Docker Desktop/Engine; `docker compose ps` should not error |
+| Stale volume or inconsistent state | `docker compose down -v` then `docker compose up -d postgres`; no application data exists yet |
+| API fails to start with a configuration error | The message names `ConnectionStrings__Default` and never prints the value; set it and restart |
+| Readiness is `503` | Check `docker compose ps`, the container health, and that `ConnectionStrings__Default` points at the running database |
+| Integration tests fail with a connection error | Ensure `ConnectionStrings__Test` points at `education_management_test`, created by the compose init script |
+| `dotnet` cannot find SDK 10 | Run backend commands from `backend/` so `global.json` applies, or install an SDK 10 band |
+| Angular build fails on Node version | Switch to Node 24 LTS and confirm the Angular 22 engine range |
+| CI cannot restore in locked mode | Regenerate the lock files with `dotnet restore` and commit `packages.lock.json` |
 
 ## Legal and privacy guardrail
 
@@ -71,4 +190,10 @@ Student and guardian data are children's personal data. Do not onboard real chil
 
 ## Next step
 
-Sprint 1 begins only after explicit approval. It should deliver the solution foundation and architecture tests described in the Sprint 0 report; it must not implement product features yet.
+Sprint 1 is implemented and validated, including a green CI run and the failure-scenario probes on pull request [#1](https://github.com/MohamedOsama011/education-management/pull/1). The task list at [`specs/001-solution-foundation/tasks.md`](specs/001-solution-foundation/tasks.md) is complete. Migration generation stays blocked until `DEF-T13` is resolved, and MediatR stays out until the `ADR-002` licence tier is verified. Do not implement product features or bypass deferred/legal gates; the next Spec Kit step is `/speckit.analyze` or `/speckit.converge` against this foundation.
+
+## Quick links
+
+- Contributor conventions: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Sprint 1 validation guide and observed evidence: [`specs/001-solution-foundation/quickstart.md`](specs/001-solution-foundation/quickstart.md)
+- Engineering constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md)

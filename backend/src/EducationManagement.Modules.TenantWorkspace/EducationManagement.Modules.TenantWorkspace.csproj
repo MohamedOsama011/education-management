@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>EducationManagement.Modules.TenantWorkspace</RootNamespace>
+    <AssemblyName>EducationManagement.Modules.TenantWorkspace</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EducationManagement.BuildingBlocks\EducationManagement.BuildingBlocks.csproj" />
+  </ItemGroup>
+
+</Project>

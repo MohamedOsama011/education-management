@@ -79,3 +79,23 @@ temp/
 *.dump
 *.bak
 *.backup
+
+# Spec Kit local workflow runs
+.specify/workflows/runs/
+
+# .NET local tool and analyzer caches
+.dotnet/
+*.DotSettings.user
+_ReSharper*/
+*.received.*
+*.verified.*.received.*
+
+# Angular local caches (additional)
+.angular/cache/
+
+.opencode
+
+# Test and coverage output
+TestResults/
+coverage/
+coverage.*.xml

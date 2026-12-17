@@ -1,37 +1,30 @@
-# Normalize line endings in the repository; check out native line endings.
-* text=auto
+# Normalize line endings: every text file is stored with LF in the repository.
+* text=auto eol=lf
 
-# Source and documentation
-*.md text eol=lf
-*.txt text eol=lf
+# Windows tooling that expects CRLF
+*.sln text eol=crlf
+*.slnx text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Serialized configuration and scripts stay LF
+*.ps1 text eol=lf
+*.sh text eol=lf
 *.json text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
-*.xml text eol=lf
-*.config text eol=lf
-*.cs text eol=lf
-*.csproj text eol=lf
-*.sln text eol=lf
-*.ts text eol=lf
-*.html text eol=lf
-*.scss text eol=lf
-*.css text eol=lf
-*.sql text eol=lf
 
-# Windows scripts keep CRLF
-*.bat text eol=crlf
-*.cmd text eol=crlf
-*.ps1 text eol=crlf
-
-# Binary assets
+# Binary assets are never normalized
 *.png binary
 *.jpg binary
 *.jpeg binary
 *.gif binary
 *.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
 *.pdf binary
-*.xlsx binary
-*.docx binary
 *.zip binary
-*.dll binary
-*.exe binary
+*.nupkg binary
