@@ -253,5 +253,5 @@ Task: "No-migrations guard in backend/tests/EducationManagement.ArchitectureTest
 
 ## Phase 9: Convergence
 
-- [ ] T058 Configure two-stage Serilog bootstrap logging so startup failures are logged and flushed through Serilog, per T016 (`partial`). Evidence: `Program.cs` validates `ConnectionStrings__Default` before `UseSerilog` and has no `CreateBootstrapLogger`/`CloseAndFlush`; running the API without a connection string exits with an unhandled runtime exception on stderr and no Serilog output. Wrap host startup in a bootstrap logger plus `try`/`catch`/`finally` that logs the failure and closes the logger. Target file: `backend/src/EducationManagement.API/Program.cs`.
+- [X] T058 Configure two-stage Serilog bootstrap logging so startup failures are logged and flushed through Serilog, per T016 (`partial`). Evidence: `Program.cs` validates `ConnectionStrings__Default` before `UseSerilog` and has no `CreateBootstrapLogger`/`CloseAndFlush`; running the API without a connection string exits with an unhandled runtime exception on stderr and no Serilog output. Wrap host startup in a bootstrap logger plus `try`/`catch`/`finally` that logs the failure and closes the logger. Target file: `backend/src/EducationManagement.API/Program.cs`.
 
