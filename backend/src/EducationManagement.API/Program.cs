@@ -1,7 +1,12 @@
 using EducationManagement.API;
+using EducationManagement.API.Account;
+using EducationManagement.API.Auth;
 using EducationManagement.API.Health;
+using EducationManagement.API.OpenApi;
+using EducationManagement.API.Security;
 using EducationManagement.BuildingBlocks.Errors;
 using EducationManagement.BuildingBlocks.Observability;
+using EducationManagement.BuildingBlocks.Persistence;
 using EducationManagement.Modules.AcademicManagement;
 using EducationManagement.Modules.Attendance;
 using EducationManagement.Modules.IdentityAccess;
@@ -9,6 +14,7 @@ using EducationManagement.Modules.PlatformOperations;
 using EducationManagement.Modules.Scheduling;
 using EducationManagement.Modules.StudentPayments;
 using EducationManagement.Modules.TenantWorkspace;
+using FluentValidation;
 using Npgsql;
 using Serilog;
 
@@ -26,6 +32,22 @@ try
         .Enrich.FromLogContext());
 
     var connectionString = StartupConfiguration.GetValidatedConnectionString(builder.Configuration);
+    var authOptions = StartupConfiguration.GetValidatedAuthSecurityOptions(builder.Configuration, builder.Environment);
+
+    builder.Services.AddSingleton(authOptions);
+    builder.Services.AddSingleton<IPostgresTransactionCoordinator, PostgresTransactionCoordinator>();
+    builder.Services.AddScoped<TenantContextResolver>();
+    builder.Services.AddScoped<PublicRegistrationGate>();
+    builder.Services.AddScoped<TeacherSignupOrchestrator>();
+    builder.Services.AddScoped<global::FluentValidation.IValidator<EducationManagement.API.Auth.Requests.RegisterRequest>, EducationManagement.API.Auth.Validators.RegisterRequestValidator>();
+    builder.Services.AddScoped<global::FluentValidation.IValidator<EducationManagement.API.Auth.Requests.LoginRequest>, EducationManagement.API.Auth.Validators.LoginRequestValidator>();
+    builder.Services.AddScoped<global::FluentValidation.IValidator<EducationManagement.API.Auth.Requests.ChangePasswordRequest>, EducationManagement.API.Auth.Validators.ChangePasswordRequestValidator>();
+    builder.Services.AddScoped<global::FluentValidation.IValidator<EducationManagement.API.Account.Requests.UpdateContactDetailsRequest>, EducationManagement.API.Auth.Validators.UpdateContactDetailsRequestValidator>();
+
+    builder.Services.AddAuthJwtBearer(authOptions);
+    builder.Services.AddAuthAntiforgery(authOptions);
+    builder.Services.AddStrictCors(authOptions);
+    builder.Services.AddAuthRateLimiting(authOptions);
 
     builder.Services.AddProblemDetails();
     builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
@@ -40,6 +62,7 @@ try
             timeout: DatabaseHealthCheck.ProbeTimeout);
 
     builder.Services.AddOpenApi();
+    builder.Services.AddAuthOpenApi();
 
     builder.Services
         .AddIdentityAccessModule(builder.Configuration)
@@ -54,7 +77,13 @@ try
 
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseExceptionHandler();
+    app.UseMiddleware<AuthNoStoreMiddleware>();
+    app.ApplyTransportSecurity(app.Environment);
     app.UseSerilogRequestLogging();
+    app.UseCors(CorsConfiguration.PolicyName);
+    app.UseAuthentication();
+    app.UseMiddleware<TenantContextMiddleware>();
+    app.UseRateLimiter();
 
     if (app.Environment.IsDevelopment())
     {
@@ -64,6 +93,8 @@ try
     var api = app.MapGroup("/api/v1");
     api.MapLiveness();
     api.MapReadiness();
+    app.MapAuthEndpoints();
+    app.MapAccountEndpoints();
     api.MapFallback((HttpContext context) =>
     {
         var problem = ApiProblemDetailsFactory.Create(

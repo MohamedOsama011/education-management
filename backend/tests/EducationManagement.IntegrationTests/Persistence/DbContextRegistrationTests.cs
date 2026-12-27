@@ -15,16 +15,19 @@ using Xunit;
 namespace EducationManagement.IntegrationTests.Persistence;
 
 /// <summary>
-/// Proves the persistence foundation: every module context resolves, defines no entity, and the
-/// database still contains zero application tables (SC-005, SC-009).
+/// Proves the persistence foundation after the authorized Sprint 2 schema: every module context
+/// resolves; untouched modules still declare no entity; the three Sprint 2 modules declare
+/// exactly the approved tables, and the public schema contains only those tables (plus the
+/// shared EF migrations history).
 /// </summary>
 [Trait("Category", "Integration")]
-public sealed class DbContextRegistrationTests
+[Collection(AuthDatabaseCollectionDefinition.Name)]
+public sealed class DbContextRegistrationTests(AuthDatabaseFixture fixture)
 {
     [Fact]
-    public void Every_module_context_resolves_and_declares_no_entity()
+    public void Every_module_context_resolves_with_expected_entities()
     {
-        using var factory = new ApiFactory(TestDatabase.ConnectionString);
+        using var factory = new ApiFactory(fixture.ConnectionString);
         using var scope = factory.Services.CreateScope();
 
         DbContext[] contexts =
@@ -40,27 +43,49 @@ public sealed class DbContextRegistrationTests
 
         Assert.Equal(7, contexts.Distinct().Count());
 
-        foreach (var context in contexts)
-        {
-            Assert.Empty(context.Model.GetEntityTypes());
-        }
+        Assert.Equal(
+            ["refresh_tokens", "tenant_memberships", "users"],
+            TableNames(contexts[0]));
+        Assert.Equal(["tenants"], TableNames(contexts[1]));
+        Assert.Empty(contexts[2].Model.GetEntityTypes());
+        Assert.Empty(contexts[3].Model.GetEntityTypes());
+        Assert.Empty(contexts[4].Model.GetEntityTypes());
+        Assert.Empty(contexts[5].Model.GetEntityTypes());
+        Assert.Equal(
+            ["audit_logs", "plans", "tenant_subscriptions"],
+            TableNames(contexts[6]));
     }
 
     [Fact]
-    public async Task Public_schema_contains_no_application_tables()
+    public async Task Public_schema_contains_only_approved_tables()
     {
-        await using var connection = new NpgsqlConnection(TestDatabase.ConnectionString);
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
 
         await using var command = new NpgsqlCommand(
-            "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name",
             connection);
 
-        var count = Convert.ToInt64(
-            await command.ExecuteScalarAsync(TestContext.Current.CancellationToken),
-            CultureInfo.InvariantCulture);
+        var tables = new List<string>();
+        await using (var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken))
+        {
+            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            {
+                tables.Add(reader.GetString(0));
+            }
+        }
 
-        Assert.Equal(0, count);
+        _ = Convert.ToInt64(tables.Count, CultureInfo.InvariantCulture);
+        Assert.Equal(
+            [
+                "__EFMigrationsHistory", "audit_logs", "plans", "refresh_tokens",
+                "tenant_memberships", "tenant_subscriptions", "tenants", "users",
+            ],
+            tables);
     }
-}
 
+    private static List<string> TableNames(DbContext context) =>
+        [.. context.Model.GetEntityTypes()
+            .Select(entity => entity.GetTableName()!)
+            .Order(StringComparer.Ordinal)];
+}

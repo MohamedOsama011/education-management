@@ -1,4 +1,6 @@
 using EducationManagement.BuildingBlocks.Modules;
+using EducationManagement.Modules.PlatformOperations.Application;
+using EducationManagement.Modules.PlatformOperations.Contracts;
 using EducationManagement.Modules.PlatformOperations.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -15,12 +17,16 @@ public sealed class PlatformOperationsModule : IModuleRegistration
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddDbContext<PlatformOperationsDbContext>((provider, options) =>
         {
             var dataSource = provider.GetRequiredService<NpgsqlDataSource>();
             options.UseNpgsql(dataSource);
         });
+        services.AddScoped<IPlanDirectory, PlanDirectory>();
+        services.AddScoped<ISubscriptionProvisioner, SubscriptionProvisioner>();
+        services.AddScoped<IAuditWriter, AuditWriter>();
     }
 }
 

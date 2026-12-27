@@ -1,4 +1,6 @@
 using EducationManagement.BuildingBlocks.Modules;
+using EducationManagement.Modules.TenantWorkspace.Application;
+using EducationManagement.Modules.TenantWorkspace.Contracts;
 using EducationManagement.Modules.TenantWorkspace.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -15,12 +17,15 @@ public sealed class TenantWorkspaceModule : IModuleRegistration
     public void Register(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddDbContext<TenantWorkspaceDbContext>((provider, options) =>
         {
             var dataSource = provider.GetRequiredService<NpgsqlDataSource>();
             options.UseNpgsql(dataSource);
         });
+        services.AddScoped<ITenantDirectory, TenantDirectory>();
+        services.AddScoped<ITenantProvisioner, TenantProvisioner>();
     }
 }
 
