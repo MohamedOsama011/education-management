@@ -84,19 +84,45 @@ Read in this order before proposing or changing anything:
 
 - No blocker to documentation work.
 - Application implementation remains intentionally not started. It requires an
-  explicit user instruction to begin Sprint 1.
+  explicit user instruction to begin implementation; Sprint 1 foundation is
+  complete and Sprint 2 artifacts remain design-only.
+- Approved 25 December 2026 resolutions (binding; recorded in Decision Register
+  §8.1 and Deferred and Legal Register §3.1):
+  - **Migration orchestration** (`DEF-15` / `DEF-T13`): dedicated deployment-time
+    migration runner; per-module migration histories in the shared `public`
+    schema; ownership-map order (Sprint 2: Identity & Access `users`/`refresh_tokens`
+    → Tenant Workspace `tenants` → Identity & Access `tenant_memberships` →
+    Platform Operations `plans`/`tenant_subscriptions`/`audit_logs`); shared
+    PostgreSQL advisory lock; no migrations on API startup or runtime DDL; single
+    `plans` row through the approved migration/seed step once defined.
+  - **Email/phone canonicalization and uniqueness** (`DEF-07` / `DEF-T05`): trim
+    and uppercase-normalize email; validate and normalize common Egyptian mobile
+    formats to digits-only international form with country code `20` and no `+`
+    (e.g. `201012345678`); both identifiers may be supplied, at least one required;
+    login input containing `@` is email, otherwise phone; uniqueness via approved
+    partial unique indexes; duplicate/conflict responses are stable and
+    non-enumerating; contact changes require the current password and add no new
+    refresh-token revocation reason.
+  - **Manual account recovery** (`DEF-08` / `DEF-T06`): support SOP only;
+    ownership verification, password reset only, all active refresh tokens revoked;
+    audit attribution to an individually attributable Platform Admin/support
+    operator in `audit_logs.platform_admin_user_id` (no anonymous or shared actor);
+    no contact restoration, OTP, automated reset, messaging automation, public
+    recovery endpoint, or new internal tooling in the Sprint 2 slice.
 - The following items block only the feature that depends on them; they are not
   permission to invent behavior:
-  - **QR token storage** (hash-only vs encrypted/reprint) — security design `DEF-02`.
-  - **ConsentRecord and children's-data consent** — legal/privacy review `DEF-01`,
-    `LEGAL-01`–`LEGAL-12`.
-  - **Retention/deletion/DPIA/data residency** — legal/privacy review.
-  - **Per-reason suspension feature restrictions** — `DEF-03`.
-  - **Schedule conflict rules** — `DEF-05`.
-  - **Session generation horizon/holidays/DST** — `DEF-06`.
+  - **Public registration launch** - remains gated until the approved manual
+    account-recovery SOP and the required individually attributable Platform
+    Admin/support operator identity are available (`DEF-08` / `DEF-T06`).
+  - **QR token storage** (hash-only vs encrypted/reprint) - security design `DEF-02`.
+  - **ConsentRecord and children's-data consent** - legal/privacy review `DEF-01`,
+    `LEGAL-01`-`LEGAL-12`.
+  - **Retention/deletion/DPIA/data residency** - legal/privacy review.
+  - **Per-reason suspension feature restrictions** - `DEF-03`.
+  - **Schedule conflict rules** - `DEF-05`.
+  - **Session generation horizon/holidays/DST** - `DEF-06`.
   - **System actor attribution** for automatically generated Sessions and Monthly
-    payment statuses — `DEF-24` / `DEF-T25`.
-  - **Migration orchestration mechanism** — `DEF-T13`.
+    payment statuses - `DEF-24` / `DEF-T25`.
 - Do not process real children's data, import real student lists, or issue real QR
   cards until the pre-pilot legal gates are complete. Use synthetic/anonymized data.
 
@@ -107,6 +133,13 @@ Read in this order before proposing or changing anything:
   User's single active `TenantMembership`. Never trust a client-supplied `TenantId`.
 - A User has at most one active membership and owns at most one Tenant. No
   multi-tenant switching. Assistants belong to one Teacher/Tenant.
+- Registration and login identifiers follow the approved canonicalization: trimmed
+  uppercase email; Egyptian mobile numbers normalized to digits-only international
+  form with country code `20` and no `+`; at least one identifier required; login
+  input containing `@` is email, otherwise phone; conflicts are non-enumerating.
+  Contact changes require the current password and add no new refresh-token
+  revocation reason. Manual account recovery is an ownership-verified support SOP
+  only and must be attributed via `audit_logs.platform_admin_user_id`.
 - Attendance is unique per student per session at the database level. QR is accepted
   only while attendance is open; duplicate scans return a safe "already recorded"
   result. Closing attendance is idempotent and concurrency-protected.

@@ -138,10 +138,10 @@ The list is a baseline, not an exemption: any new tenant-owned column that point
 | Column | Type | Null | Default | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | `uuid` | No | `gen_random_uuid()` | PK. |
-| `email` | `varchar(320)` | Yes | — | Login identifier. |
-| `normalized_email` | `varchar(320)` | Yes | — | Uppercase/trimmed lookup value. |
-| `phone` | `varchar(32)` | Yes | — | Login identifier. |
-| `normalized_phone` | `varchar(32)` | Yes | — | Digits-only canonical value. |
+| `email` | `varchar(320)` | Yes | - | Login/contact identifier; trimmed; syntax and length validated. |
+| `normalized_email` | `varchar(320)` | Yes | - | Trimmed, uppercase unique lookup value. |
+| `phone` | `varchar(32)` | Yes | - | Login/contact identifier; accepts common Egyptian mobile formats. |
+| `normalized_phone` | `varchar(32)` | Yes | - | Digits-only international canonical value with country code `20` and no `+` (e.g. `201012345678`); unique lookup value. |
 | `password_hash` | `text` | No | — | ASP.NET Core Identity hash. Never plaintext. |
 | `is_active` | `boolean` | No | `true` | Account enabled. |
 | `two_factor_enabled` | `boolean` | No | `false` | Required for Platform Admin. |
@@ -157,6 +157,7 @@ Constraints:
 - `uq_users_normalized_email`: `UNIQUE (normalized_email) WHERE normalized_email IS NOT NULL`.
 - `uq_users_normalized_phone`: `UNIQUE (normalized_phone) WHERE normalized_phone IS NOT NULL`.
 - Concurrency: `xmin`.
+- Identifier policy (approved `DEF-07` / `DEF-T05`): both `email` and `phone` may be supplied, but at least one is required. Email is trimmed and uppercase-normalized; Egyptian mobile numbers supplied in common formats (leading `0`, `+20`, `0020`, spaces, hyphens) are validated for Egyptian mobile format and length and normalized to digits-only international form with country code `20` and no `+`. Login input containing `@` is classified as email; otherwise it is normalized as a phone number. Duplicate/conflict responses are stable and non-enumerating and must not reveal whether email or phone matched. Contact changes require current-password confirmation and do not add a new refresh-token revocation reason.
 
 #### 4.1.2 `refresh_tokens`
 
@@ -1285,10 +1286,10 @@ The next artifact (Sprint 1) must specify:
 4. Partial unique indexes and `btree_gist` exclusion constraints.
 5. Check constraints and the optional attendance-eligibility trigger.
 6. Delete behavior per relationship (`RESTRICT` by default).
-7. Migration order per `docs/architecture/MODULE-OWNERSHIP-MAP.md`.
+7. Migration order per `docs/architecture/MODULE-OWNERSHIP-MAP.md`, applied by the approved dedicated deployment-time migration runner (`DEF-15` / `DEF-T13`): per-module migration histories in the shared `public` schema, a shared PostgreSQL advisory lock to serialize concurrent deployments, no migrations on API startup, and no runtime DDL.
 8. Integration tests for every critical constraint.
 9. A real PostgreSQL test environment (Docker/Testcontainers).
-10. A seed strategy for `permissions`, system `roles`, and `subject_catalog`.
+10. A seed strategy for `permissions`, system `roles`, `subject_catalog`, and the single approved `plans` row through the approved migration/seed step once defined.
 11. Resolution of schema-affecting deferred items before finalizing migrations: QR token storage/reprint (`DEF-02` / `DEF-T01`), StudentCode allocation details (`DEF-23` / `DEF-T20`), and actor attribution for automatic Session/Monthly payment generation (`DEF-24` / `DEF-T25`).
 
 Implement only the agreed Release 1 scope. Preserve the listed extension points without prematurely building deferred modules.

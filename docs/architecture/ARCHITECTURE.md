@@ -383,7 +383,7 @@ MediatR is approved for Release 1 (ADR-002). Verify the applicable licence tier 
 - One PostgreSQL 16+ database with the Npgsql EF Core provider.
 - One shared schema.
 - Independent DbContext per module.
-- Independent migrations per module.
+- Independent migrations per module, applied at deployment by the approved migration runner (§11.3); migrations are not run on API startup.
 - Each module owns its persistence configuration.
 - Every table has exactly one owning module, recorded in `docs/architecture/MODULE-OWNERSHIP-MAP.md`.
 
@@ -406,18 +406,16 @@ Approved conventions (ADR-005):
 
 ### 11.3 Migration Ownership
 
-Each module owns its migrations.
+Each module owns its migrations. The orchestration mechanism approved under `DEF-15` / `DEF-T13` (25 December 2026) is a dedicated deployment-time migration runner:
 
-A coordinated migration process must:
+- Each module keeps its own migration history in the shared `public` schema; no module may edit another module's migration history.
+- The runner applies migrations in the dependency order defined in `docs/architecture/MODULE-OWNERSHIP-MAP.md` §6. Within the Sprint 2 slice, the order is Identity & Access (`users`, `refresh_tokens`) → Tenant Workspace (`tenants`) → Identity & Access (`tenant_memberships`) → Platform Operations (`plans`, `tenant_subscriptions`, `audit_logs`).
+- A shared PostgreSQL advisory lock serializes concurrent deployments.
+- Migrations do not run on API startup, and runtime DDL is prohibited.
+- The single approved `plans` row is provisioned through the approved migration/seed step once defined, not by API startup or runtime code.
+- Steps remain repeatable in a clean environment and idempotent at the orchestration level; a migration that cannot be applied must fail visibly and stop the deployment with no partial schema.
 
-- Apply module migrations in the dependency order defined in `docs/architecture/MODULE-OWNERSHIP-MAP.md` §6.
-- Avoid multiple modules owning the same table.
-- Support repeatable deployment.
-- Fail visibly when a migration cannot be applied; do not continue with a partial schema.
-- Not allow a module to edit another module's migration history.
-- Be repeatable in a clean environment and idempotent at the orchestration level.
-
-The exact orchestration mechanism is DEF-T13, but the dependency order is binding regardless of mechanism.
+Each table has exactly one owning module, and the approved ownership map remains binding.
 
 ## 12. Multi-Tenancy Architecture
 
@@ -478,6 +476,8 @@ ASP.NET Core Identity is the identity-management solution.
 - The access token is short-lived and held in memory in the SPA; it is sent in the `Authorization` header.
 - Refresh tokens rotate on every use. A reused/revoked token invalidates the token family.
 - Revoke refresh tokens on logout, password change, account deactivation, assistant revocation, and Platform Admin revocation.
+- Registration and login identifiers follow approved `DEF-07`: email is trimmed and uppercase-normalized; Egyptian mobile numbers are accepted in common formats and normalized to digits-only international form with country code `20` and no `+`; both identifiers may be supplied with at least one required; login input containing `@` is classified as email, otherwise as a phone number. Uniqueness uses the approved partial unique indexes on normalized values, and duplicate/conflict responses are stable and non-enumerating (they do not reveal whether email or phone matched). Contact changes require current-password confirmation and add no new refresh-token revocation reason.
+- Manual account recovery is a support SOP only (`DEF-08` / `DEF-T06`): ownership verification, password reset only, and revocation of all active refresh tokens after reset. The SOP must require an individually attributable Platform Admin/support operator identity recorded in `audit_logs.platform_admin_user_id`; anonymous or shared actors are prohibited. No contact restoration, OTP, automated reset, messaging automation, public recovery endpoint, or new internal tooling is part of the Sprint 2 slice, and public registration remains gated until the approved SOP and required identity are available.
 - Assistant revocation takes effect immediately. If an authorization cache is used, its maximum lifetime is 60 seconds and it must be invalidated on revocation.
 - Implement CSRF protection for cookie-authenticated operations and strict CORS with an explicit frontend-origin allow-list.
 - Use HTTPS everywhere outside local development; set `Secure` cookies outside local development.
@@ -560,6 +560,8 @@ Audit records must capture relevant actor, timestamp, action, target, and approp
 - Secure password handling through the identity framework.
 - Cookie-based token strategy per AD-001: rotating refresh tokens in `HttpOnly`/`Secure`/`SameSite` cookies, short-lived access token in memory, never in `localStorage`.
 - CSRF protection and explicit, strict CORS allow-list.
+- Registration/login identifier canonicalization, uniqueness, and non-enumerating conflict responses follow `DEF-07` / `DEF-T05`.
+- Manual account recovery is an ownership-verified support SOP only (`DEF-08` / `DEF-T06`); any recovery action must be attributable to an individual via `audit_logs.platform_admin_user_id`, and public registration launch remains gated until the approved SOP and required operator identity are available.
 - MFA required for Platform Admin.
 - Rate limiting on sensitive endpoints (registration, login, invitations, QR lookup, payment verification).
 - Secure secret management outside source control.
@@ -591,7 +593,7 @@ Verify module dependency rules and prevent circular dependencies or unauthorized
 
 ### Security Tests
 
-Verify authentication, authorization, and sensitive workflows.
+Verify authentication, authorization, identifier canonicalization/uniqueness and non-enumerating conflict responses, token rotation/revocation, manual-recovery attribution and launch gating, CSRF/CORS, rate limiting, secret redaction, and sensitive workflows.
 
 ### Tenant Isolation Tests
 
@@ -621,6 +623,7 @@ Initial approach:
 
 - Docker for reproducible environments.
 - Docker Compose for local development.
+- Database migrations run as a dedicated deployment step through the approved migration runner (§11.3), never on API startup.
 - GitHub Actions for build and test automation.
 - Separate Development, Staging, and Production configuration.
 - Secrets stored outside the repository.

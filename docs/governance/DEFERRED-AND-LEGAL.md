@@ -3,6 +3,7 @@
 **Document:** Release 1 Deferred and Legal Register  
 **Version:** 1.0  
 **Date:** 14 December 2026  
+**Amended:** 25 December 2026 — `DEF-T05`, `DEF-T06`, and `DEF-T13` resolved by approved decisions
 **Status:** Approved — Release 1 boundary  
 **Companion to:** `docs/governance/DECISION-REGISTER.md`
 
@@ -57,15 +58,12 @@ These are not legal gates. They are design details that must be settled before t
 | **DEF-T02** | Per-reason suspension feature-restriction matrix | Authorization | Before implementing suspension variants |
 | **DEF-T03** | Schedule conflict rules across Groups and Sessions | Scheduling | Before scheduling UX/implementation |
 | **DEF-T04** | Session generation horizon, holidays, and DST reconciliation | Scheduling/background jobs | Sprint 1/2 technical design |
-| **DEF-T05** | Email/phone normalization and uniqueness policy | Identity | Before registration/login implementation |
-| **DEF-T06** | Manual account-recovery verification SOP | Operations/security | Before public registration |
 | **DEF-T07** | Reporting read models and cross-module query strategy | Reporting/architecture | Before reporting implementation |
 | **DEF-T08** | Numerical performance and availability targets | Non-functional | After hosting selection/prototype |
 | **DEF-T09** | 1,000-student operational cap counting rules | Commercial/product | Before subscription limit enforcement |
 | **DEF-T10** | Tax, currency, and detailed founding-customer terms | Commercial/legal | Before announcing pricing |
 | **DEF-T11** | Backup RPO/RTO and restore-drill schedule | Operations | Before production launch |
 | **DEF-T12** | Observability targets and alert thresholds | Operations | Before production launch |
-| **DEF-T13** | Migration orchestration mechanism across module-owned migrations | Database/DevOps | Sprint 1 |
 | **DEF-T14** | PWA/service-worker and offline-indicator details | Frontend | Sprint 2/3 |
 | **DEF-T15** | Arabic/RTL implementation and font/localization details | Frontend | Sprint 2/3 |
 | **DEF-T16** | Platform support-access UX and evidence capture | Security/UX | Before support access implementation |
@@ -78,6 +76,16 @@ These are not legal gates. They are design details that must be settled before t
 | **DEF-T23** | Rate-limiting store for multi-instance deployment | Security/infrastructure | Before scaling out |
 | **DEF-T24** | Platform Admin MFA recovery procedure | Security/operations | Before production launch |
 | **DEF-T25** | Actor attribution for automatically generated Sessions and Monthly payment statuses (system actor vs accountable membership); Decision Register `DEF-24` | Data model/audit | Before automatic generation implementation |
+
+### 3.1 Resolved decisions (approved 25 December 2026)
+
+These IDs remain stable for traceability and are no longer deferred. Each resolution is binding in Release 1 once propagated; see `docs/governance/DECISION-REGISTER.md` for the full register entries.
+
+| ID | Resolved decision | Resolution (approved) |
+| :--- | :--- | :--- |
+| **DEF-T05** | Email/phone normalization and uniqueness policy (Decision Register `DEF-07`) | Trim email and normalize to uppercase in `normalized_email`; validate syntax and length. Accept common Egyptian mobile formats (leading `0`, `+20`, `0020`, spaces, hyphens), validate Egyptian mobile numbers and length, and normalize to digits-only international form with country code `20` and no `+` (for example `201012345678`) in `normalized_phone`. Both email and phone may be supplied, but at least one is required. Login input containing `@` is classified as email; otherwise it is normalized as a phone number. Uniqueness uses the approved partial unique indexes on normalized values. Duplicate/conflict responses are stable and non-enumerating and do not reveal whether email or phone matched. Contact changes still require current-password confirmation and do not add a new refresh-token revocation reason. |
+| **DEF-T06** | Manual account-recovery verification SOP (Decision Register `DEF-08`) | Manual account recovery is a support SOP only: verify ownership, reset the password only, and revoke all active refresh tokens after reset. The SOP must require an individually attributable Platform Admin/support operator identity recorded in `audit_logs.platform_admin_user_id`; no anonymous or shared actor. No contact restoration, OTP, automated reset, messaging automation, public recovery endpoint, or new internal tooling is in the Sprint 2 slice. Public registration remains gated until the approved SOP and required attributable identity are available. |
+| **DEF-T13** | Migration orchestration mechanism across module-owned migrations (Decision Register `DEF-15`) | Use a dedicated deployment-time migration runner with per-module migration histories in the shared `public` schema. Apply migrations in the approved ownership-map order: Identity & Access (`users`, `refresh_tokens`) → Tenant Workspace (`tenants`) → Identity & Access (`tenant_memberships`) → Platform Operations (`plans`, `tenant_subscriptions`, `audit_logs`). A shared PostgreSQL advisory lock serializes concurrent deployments. Do not run migrations on API startup; runtime DDL is prohibited. The single approved `plans` row is provisioned through the approved migration/seed step once defined. |
 
 ---
 
