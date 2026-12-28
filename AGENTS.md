@@ -6,11 +6,15 @@
   approved product/architecture governance documents.
 - Sprint 1 (solution foundation) is implemented: a .NET 10 modular-monolith
   backend, an Angular 22 shell, PostgreSQL via Docker Compose, health probes,
-  architecture and integration tests, and a CI workflow. `backend/` and
-  `frontend/` contain runnable scaffolding only — no business feature, entity,
-  table, migration, or seed data.
+  architecture and integration tests, and a CI workflow.
+- Sprint 2 (`specs/002-teacher-auth-foundation/`, teacher authentication and
+  account foundation) is implemented backend-only: the 7 approved tables with
+  per-module migrations applied only by the dedicated deployment-time runner,
+  auth/account endpoints (public registration launch-gated and disabled by
+  default), and a Development-only Scalar API reference at `/scalar/v1`.
+  The frontend remains the Sprint 1 shell; no Angular auth screens exist yet.
 - Do not invent commands or scaffold applications unless explicitly asked.
-- Do not begin Sprint 2 or any product feature automatically.
+- Do not begin Sprint 3 or any new product feature automatically.
 - Git is initialized on branch `main` tracking `origin/main`. The reconciled
   Sprint 0 baseline is committed (`first commit`). Check `git status` for the
   current working-tree state before editing; do not assume a clean tree.
@@ -26,6 +30,12 @@
     `research.md`, `data-model.md`, `contracts/`, `quickstart.md`, and
     `tasks.md`. All 53 tasks are complete, including the CI runs from pull
     request #1.
+  - The second feature is `specs/002-teacher-auth-foundation/` (Sprint 2 teacher
+    authentication and account foundation): `spec.md`,
+    `checklists/requirements.md`, `plan.md`, `research.md`, `data-model.md`,
+    `contracts/`, `quickstart.md`, and `tasks.md`. All 83 tasks are complete and
+    the last `/speckit.converge` pass found no remaining gaps; observed gate
+    evidence is recorded in its `quickstart.md`.
 
 ## Read first
 
@@ -83,20 +93,46 @@ Read in this order before proposing or changing anything:
 ## Current status and blockers
 
 - No blocker to documentation work.
-- Application implementation remains intentionally not started. It requires an
-  explicit user instruction to begin Sprint 1.
+- Sprint 1 foundation and the Sprint 2 backend slice are implemented and
+  verified locally (see the Sprint 2 `quickstart.md` evidence). Beginning the
+  next sprint or feature still requires an explicit user instruction.
+- Approved 25 December 2026 resolutions (binding; recorded in Decision Register
+  §8.1 and Deferred and Legal Register §3.1):
+  - **Migration orchestration** (`DEF-15` / `DEF-T13`): dedicated deployment-time
+    migration runner; per-module migration histories in the shared `public`
+    schema; ownership-map order (Sprint 2: Identity & Access `users`/`refresh_tokens`
+    → Tenant Workspace `tenants` → Identity & Access `tenant_memberships` →
+    Platform Operations `plans`/`tenant_subscriptions`/`audit_logs`); shared
+    PostgreSQL advisory lock; no migrations on API startup or runtime DDL; single
+    `plans` row through the approved migration/seed step once defined.
+  - **Email/phone canonicalization and uniqueness** (`DEF-07` / `DEF-T05`): trim
+    and uppercase-normalize email; validate and normalize common Egyptian mobile
+    formats to digits-only international form with country code `20` and no `+`
+    (e.g. `201012345678`); both identifiers may be supplied, at least one required;
+    login input containing `@` is email, otherwise phone; uniqueness via approved
+    partial unique indexes; duplicate/conflict responses are stable and
+    non-enumerating; contact changes require the current password and add no new
+    refresh-token revocation reason.
+  - **Manual account recovery** (`DEF-08` / `DEF-T06`): support SOP only;
+    ownership verification, password reset only, all active refresh tokens revoked;
+    audit attribution to an individually attributable Platform Admin/support
+    operator in `audit_logs.platform_admin_user_id` (no anonymous or shared actor);
+    no contact restoration, OTP, automated reset, messaging automation, public
+    recovery endpoint, or new internal tooling in the Sprint 2 slice.
 - The following items block only the feature that depends on them; they are not
   permission to invent behavior:
-  - **QR token storage** (hash-only vs encrypted/reprint) — security design `DEF-02`.
-  - **ConsentRecord and children's-data consent** — legal/privacy review `DEF-01`,
-    `LEGAL-01`–`LEGAL-12`.
-  - **Retention/deletion/DPIA/data residency** — legal/privacy review.
-  - **Per-reason suspension feature restrictions** — `DEF-03`.
-  - **Schedule conflict rules** — `DEF-05`.
-  - **Session generation horizon/holidays/DST** — `DEF-06`.
+  - **Public registration launch** - remains gated until the approved manual
+    account-recovery SOP and the required individually attributable Platform
+    Admin/support operator identity are available (`DEF-08` / `DEF-T06`).
+  - **QR token storage** (hash-only vs encrypted/reprint) - security design `DEF-02`.
+  - **ConsentRecord and children's-data consent** - legal/privacy review `DEF-01`,
+    `LEGAL-01`-`LEGAL-12`.
+  - **Retention/deletion/DPIA/data residency** - legal/privacy review.
+  - **Per-reason suspension feature restrictions** - `DEF-03`.
+  - **Schedule conflict rules** - `DEF-05`.
+  - **Session generation horizon/holidays/DST** - `DEF-06`.
   - **System actor attribution** for automatically generated Sessions and Monthly
-    payment statuses — `DEF-24` / `DEF-T25`.
-  - **Migration orchestration mechanism** — `DEF-T13`.
+    payment statuses - `DEF-24` / `DEF-T25`.
 - Do not process real children's data, import real student lists, or issue real QR
   cards until the pre-pilot legal gates are complete. Use synthetic/anonymized data.
 
@@ -107,6 +143,13 @@ Read in this order before proposing or changing anything:
   User's single active `TenantMembership`. Never trust a client-supplied `TenantId`.
 - A User has at most one active membership and owns at most one Tenant. No
   multi-tenant switching. Assistants belong to one Teacher/Tenant.
+- Registration and login identifiers follow the approved canonicalization: trimmed
+  uppercase email; Egyptian mobile numbers normalized to digits-only international
+  form with country code `20` and no `+`; at least one identifier required; login
+  input containing `@` is email, otherwise phone; conflicts are non-enumerating.
+  Contact changes require the current password and add no new refresh-token
+  revocation reason. Manual account recovery is an ownership-verified support SOP
+  only and must be attributed via `audit_logs.platform_admin_user_id`.
 - Attendance is unique per student per session at the database level. QR is accepted
   only while attendance is open; duplicate scans return a safe "already recorded"
   result. Closing attendance is idempotent and concurrency-protected.
@@ -161,7 +204,9 @@ Read in this order before proposing or changing anything:
   them to source-of-truth files without approval.
 - For implementation requests, first check the deferred/legal gates and approved
   decisions. If a gate affects the request, stop and report it instead of guessing.
-- No application code, migrations, or scaffolding until the user explicitly asks.
+- Sprint 1/2 implementation was explicitly authorized and is complete; do not
+  start the next sprint, feature, migration, or dependency without a new
+  explicit user instruction and the deferred/legal gate check.
 - Do not add dependencies, MCP servers, plugins, or OpenCode config without approval.
   Spec Kit 1.5.0 and its `opencode` integration are approved project tooling.
 - Do not run destructive commands.
@@ -188,9 +233,18 @@ dotnet test EducationManagement.sln --filter "Category!=Integration"
 $env:ConnectionStrings__Test = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management_test;Username=<user>;Password=<password>"
 dotnet test EducationManagement.sln --filter "Category=Integration"
 
-# Run the API (http://localhost:5080)
+# Apply approved migrations and (optionally) provision the single plan row.
+# Deployment-time runner only - never at API startup; plan code/name come from
+# MIGRATION_PLAN_CODE / MIGRATION_PLAN_NAME and are never invented.
 $env:ConnectionStrings__Default = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management;Username=<user>;Password=<password>"
+dotnet run --project tools/EducationManagement.MigrationRunner
+
+# Run the API (http://localhost:5080). In Development the API also reads
+# ConnectionStrings:Default, Auth:Jwt:* and Cors:AllowedOrigins:* from user
+# secrets (dotnet user-secrets set ...); see README.md. Settings are validated
+# at startup and failures never echo values.
 dotnet run --project src/EducationManagement.API
+# Development-only API reference: http://localhost:5080/scalar/v1
 
 # Frontend gates and dev server (http://localhost:4200)
 cd ../frontend
@@ -209,11 +263,16 @@ Package boundaries:
   owns exactly one DbContext; a module never references another module's
   `Domain` or `Infrastructure` types.
 - `EducationManagement.BuildingBlocks` depends on no module and not on the API.
+- `EducationManagement.MigrationRunner` (under `backend/tools/`) is the
+  deployment-time-only composition for applying the approved per-module
+  migrations in ownership-map order under the shared advisory lock; the API
+  never references or runs it.
 - `EducationManagement.ArchitectureTests` references every backend project;
   `EducationManagement.IntegrationTests` and `EducationManagement.UnitTests`
   reference the API. Architecture tests fail on a forbidden reference, and a
-  guard test fails if a `Migrations/` folder, `DbSet<`, `EnsureCreated(`, or
-  `Database.Migrate(` appears under `backend/src`.
+  guard test fails if `EnsureCreated(`, API-startup `Database.Migrate(`, runtime
+  DDL, `AspNet*` tables, or unapproved migration locations/orders appear under
+  `backend/src` (approved per-module `Migrations/` and the runner are allowed).
 
 CI (`.github/workflows/ci.yml`) runs a backend job (PostgreSQL 18 service
 container, locked restore, warnings-as-errors build, format verification, tests

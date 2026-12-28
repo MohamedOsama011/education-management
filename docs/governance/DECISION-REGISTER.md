@@ -3,6 +3,7 @@
 **Document:** Sprint 0 Decision Register  
 **Version:** 1.0  
 **Date:** 14 December 2026  
+**Amended:** 25 December 2026 — `DEF-07`, `DEF-08`, and `DEF-15` approved
 **Status:** Approved — Release 1 baseline  
 **Owner:** Product Owner  
 **Canonical for:** cross-document decisions, status, rationale, and affected documents
@@ -128,6 +129,14 @@ Status values:
 | **ARCH-09** | API conventions: `/api/v1` versioned routes; DTOs separate from domain entities; FluentValidation; ProblemDetails with a stable error code; pagination/filtering/sorting with a maximum page size; idempotency keys for critical POSTs; server-side authorization; OpenAPI documentation. | Approved | Prevents ad-hoc contracts and inconsistent errors. | Architecture, Constitution |
 | **ARCH-10** | Code quality, audit, logging, and documentation gates: nullable enabled; built-in .NET analyzers; `dotnet format`; warnings as errors; code review; structured logs without secrets/PII; correlation IDs; health checks; ADRs for significant decisions; Decision Register and Glossary maintained. | Approved | Establishes enforceable engineering quality gates before scaffolding. | Architecture, Constitution |
 
+### 8.1 Sprint 2 resolution decisions (approved 25 December 2026)
+
+| ID | Decision | Status | Rationale | Affected documents |
+| :--- | :--- | :--- | :--- | :--- |
+| **DEF-07** | Email/phone canonicalization, uniqueness, and login classification. Email is trimmed and normalized to uppercase in `normalized_email`; syntax and length are validated. Egyptian mobile numbers supplied in common formats (leading `0`, `+20`, `0020`, spaces, hyphens) are validated and normalized to digits-only international form with country code `20` and no `+` (for example `201012345678`) in `normalized_phone`. Both email and phone may be supplied, but at least one is required. Login input containing `@` is classified as email; otherwise it is normalized as a phone number. Uniqueness is enforced through the approved partial unique indexes on normalized values. Duplicate/conflict responses are stable and non-enumerating and do not reveal whether email or phone matched. Contact changes still require current-password confirmation and do not add a new refresh-token revocation reason. | Approved | Removes the former deferred ambiguity while keeping identifiers case/format-insensitive and difficult to enumerate; aligns with the approved ERD normalized columns and partial unique indexes. | ERD, PRD, Domain Model, Architecture, Glossary, Deferred and Legal Register, AGENTS.md |
+| **DEF-08** | Manual account recovery is a support SOP only. Support verifies ownership, then resets the password only and revokes all active refresh tokens after reset. The SOP must require an individually attributable Platform Admin/support operator identity recorded in `audit_logs.platform_admin_user_id`; anonymous or shared actors are prohibited. No contact restoration, OTP, automated reset, messaging automation, public recovery endpoint, or new internal tooling is included in the Sprint 2 slice. Public registration remains gated until the approved SOP and the required individually attributable identity are available. | Approved | Resolves the policy while retaining the launch safeguard: recovery remains manual and fully attributable, and the application does not implement recovery tooling in this slice. | PRD, Domain Model, ERD, Architecture, Deferred and Legal Register, AGENTS.md |
+| **DEF-15** | Migration orchestration uses a dedicated deployment-time migration runner. Each module keeps its own migration history in the shared `public` schema. Migrations are applied in the approved ownership-map order: Identity & Access (`users`, `refresh_tokens`) → Tenant Workspace (`tenants`) → Identity & Access (`tenant_memberships`) → Platform Operations (`plans`, `tenant_subscriptions`, `audit_logs`). A shared PostgreSQL advisory lock serializes concurrent deployments. Migrations do not run on API startup, and runtime DDL is prohibited. The single approved `plans` row is provisioned through the approved migration/seed step once defined. | Approved | Provides a deterministic, concurrency-safe deployment step without coupling schema changes to application startup or duplicating module history ownership. | Architecture, Module Ownership Map, ERD, AGENTS.md |
+
 ---
 
 ## 9. Deferred decisions and gates
@@ -142,15 +151,12 @@ These items are not Release 1 implementation inputs. They are tracked in `docs/g
 | **DEF-04** | Retention, deletion, DPIA, data residency, and children's-data safeguards | Legal/privacy review | PRD, Domain Model, ERD, Architecture, Constitution |
 | **DEF-05** | Schedule conflict rules across Groups and Sessions | Scheduling UX/design | PRD, Domain Model, ERD |
 | **DEF-06** | Session generation horizon, holidays, DST reconciliation details | Technical design | Architecture, ERD |
-| **DEF-07** | Email/phone normalization and uniqueness policy | Identity/security design | ERD, Architecture |
-| **DEF-08** | Manual account-recovery verification SOP | Operations/security | PRD, Architecture |
 | **DEF-09** | Reporting read models and cross-module query strategy | Technical design | Architecture, ERD |
 | **DEF-10** | Numerical performance and availability targets | Hosting/load validation | PRD, Architecture |
 | **DEF-11** | 1,000-student operational cap counting rules | Commercial/product validation | PRD, Domain Model |
 | **DEF-12** | Tax, currency, and detailed founding-customer terms | Commercial/legal | PRD, Architecture |
 | **DEF-13** | Backup RPO/RTO and restore-drill schedule | Operations/legal | PRD, Architecture |
 | **DEF-14** | Observability targets and alert thresholds | Operations design | Architecture |
-| **DEF-15** | Migration orchestration mechanism across module-owned migrations | Sprint 1 technical design | Architecture, Module Ownership Map |
 | **DEF-16** | PWA/service-worker and offline-indicator details | Frontend design | PRD, Architecture |
 | **DEF-17** | Arabic/RTL implementation and font/localization details | Frontend design | PRD, Architecture |
 | **DEF-18** | Cross-group makeup payment rules | Product decision | PRD, Domain Model, ERD |

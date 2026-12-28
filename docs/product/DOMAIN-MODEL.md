@@ -154,7 +154,7 @@ Definitions below are normative for product and engineering conversations. "Tena
 
 | Term | Definition | Ownership / notes |
 | :--- | :--- | :--- |
-| **User** | A person's authentication identity and login credentials. | Platform identity. A User may be the teacher or an assistant. Login accepts email or phone plus password; contact verification is not required in Release 1. A User has at most one active TenantMembership. |
+| **User** | A person's authentication identity and login credentials. | Platform identity. A User may be the teacher or an assistant. Login accepts email or phone plus password; identifiers follow the approved canonicalization policy and contact verification is not required in Release 1. Registration may supply both identifiers with at least one required; login input containing `@` is email, otherwise phone. A User has at most one active TenantMembership. |
 | **Tenant** | A teacher's workspace and data-isolation boundary. | One owner in Release 1. Academic records and subscription belong to this workspace. |
 | **TenantMembership** | The relationship granting a User access to a Tenant. | Carries membership type (`Owner`, `Assistant`), status, and permission assignments. At most one active membership per User. |
 | **Role** | A named bundle of permissions, such as Attendance Assistant or General Assistant. | Preset roles can be customized through permission assignments. |
@@ -273,7 +273,7 @@ The cardinalities below describe the intended business relationships. Exact fore
 * The Tenant has one owner in Release 1. Assistants cannot change ownership, manage the subscription, or grant themselves permissions.
 * Revoking an Assistant removes access immediately while preserving historical actor attribution.
 * Permissions are enforced server-side. Every operation must validate both the actor's permission and the record's Tenant boundary.
-* Login accepts email or phone plus password. Email/phone verification and OTP are not required in Release 1. Changing sensitive contact information requires current-password confirmation.
+* Login accepts email or phone plus password. Email/phone verification and OTP are not required in Release 1. Email is trimmed and normalized to uppercase; Egyptian mobile numbers entered in common formats are validated for Egyptian mobile format and length and normalized to digits-only international form with country code `20` and no `+` (e.g. `201012345678`). Login input containing `@` is classified as email; otherwise it is normalized as a phone number. Uniqueness applies to normalized values via the approved partial unique indexes, and duplicate/conflict responses are stable and non-enumerating. Changing sensitive contact information requires current-password confirmation and does not add a new refresh-token revocation reason.
 * Tenant context is resolved from the authenticated User's single active membership. A client-supplied `TenantId` is never trusted without server-side validation.
 
 ### 6.2 Student and enrollment rules
@@ -590,7 +590,7 @@ Cross-group makeup payment behaviour is outside Release 1. Do not create a payme
 * Protect concurrent attendance operations from duplicate records using a database-enforced uniqueness strategy and safe conflict handling.
 * Use optimistic concurrency or an equivalent mechanism where concurrent updates could overwrite important state.
 * Keep a manual attendance path available when camera/QR scanning is unavailable.
-* Account recovery is manual in Release 1 through support after ownership verification; the operation is logged.
+* Account recovery is manual in Release 1 through support after ownership verification (approved `DEF-08` / `DEF-T06` policy). Support resets the password only and revokes all active refresh tokens after reset. The action must be recorded with an individually attributable Platform Admin/support operator identity in `audit_logs.platform_admin_user_id`; anonymous or shared actors are prohibited. No contact restoration, OTP, automated reset, messaging automation, public recovery endpoint, or new internal recovery tooling is included; public registration remains gated until the approved SOP and required operator identity are available.
 * Audit records are append-only and access-controlled. Secrets and unnecessary PII are redacted.
 
 ---
@@ -636,7 +636,7 @@ This register records the decisions explicitly approved during domain modeling. 
 | **Attendance concurrency** | Duplicate attendance is prevented by `UNIQUE (tenant_id, session_id, student_id)`; close is idempotent and protected by `xmin`; exact service locking is an implementation detail. | Resolved at model level | ATT-02, ATT-05, ERD |
 | **Attendance history** | Stored in append-only `attendance_audit_logs` with actor and before/after values. | Resolved | DATA-04, ERD |
 | **QR secret storage** | Is the raw QR token stored encrypted, or is only a one-way hash stored and compared during scan? How are token rotations handled? | Open | DEF-02 |
-| **Tenant contact and login** | What exact normalization and uniqueness policy applies to email and phone identifiers? How are account recovery and contact changes verified? | Open | DEF-07, DEF-08 |
+| **Tenant contact and login** | Normalization/uniqueness is resolved by `DEF-07`: trim/uppercase email; validate and normalize Egyptian mobile numbers to digits-only international form with country code `20` and no `+`; both identifiers may be supplied with at least one required; deterministic login classification (`@` = email); non-enumerating conflicts. Contact changes require current-password confirmation and add no refresh-token revocation reason. Account recovery is resolved by `DEF-08`: ownership-verified manual SOP only, password reset only, all active refresh tokens revoked, individual attribution via `audit_logs.platform_admin_user_id`; public registration remains gated until the approved SOP and operator identity are available. | Resolved (policy) | DEF-07, DEF-08 |
 | **Archive and delete policy** | Student deactivation and hard-delete preconditions are defined. Retention duration and legal deletion exceptions remain open. | Partially resolved | DATA-01, DATA-02, DATA-05 |
 | **Student cap** | The proposed 1,000-student cap is a safety/operational assumption, not a finalized pricing tier or approved hard limit. Confirm exact enforcement and exception policy. | Open | DEF-11 |
 | **Subscription record design** | Persisted as `tenant_subscriptions`, `platform_payment_records`, and `tenant_suspensions`; renewal anchors are defined; lifecycle changes are audited. | Resolved | SUB-01..SUB-04, ERD |

@@ -289,7 +289,7 @@ Rules:
 
 ## 6. Migration order
 
-Because modules own their migrations and cross-module FKs exist, migrations must be applied in dependency order.
+Because modules own their migrations and cross-module FKs exist, migrations must be applied in dependency order by the approved migration runner (§6.1).
 
 | Order | Module | Tables introduced | Notes |
 | :--- | :--- | :--- | :--- |
@@ -305,11 +305,16 @@ Because modules own their migrations and cross-module FKs exist, migrations must
 
 ### 6.1 Migration orchestration requirements
 
-- The orchestrator applies each module's migrations in the order above.
+The approved orchestration mechanism is a dedicated deployment-time migration runner (`DEF-T13` / `DEF-15`, approved 25 December 2026):
+
+- Each module keeps its own migration history in the shared `public` schema.
+- The runner applies each module's migrations in the order above. Within the Sprint 2 slice, the order is Identity & Access (`users`, `refresh_tokens`) → Tenant Workspace (`tenants`) → Identity & Access (`tenant_memberships`) → Platform Operations (`plans`, `tenant_subscriptions`, `audit_logs`).
+- A shared PostgreSQL advisory lock serializes concurrent deployments.
+- Migrations do not run on API startup, and runtime DDL is prohibited.
 - A migration must fail visibly and stop the deployment; do not continue with a partial schema.
 - Migrations must be repeatable in a clean environment and idempotent at the orchestration level.
 - No module may edit another module's migration history.
-- The exact orchestration mechanism is DEF-T13; this order is binding regardless of mechanism.
+- The single approved Release 1 `plans` row is provisioned through the approved migration/seed step once defined; no plan row or tier is invented here.
 
 ---
 

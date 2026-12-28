@@ -23,7 +23,8 @@
 | Term | Definition | Canonical notes |
 | :--- | :--- | :--- |
 | **Tenant** | One teacher's workspace and data-isolation boundary. | Owns academic data and the platform subscription. One owner in Release 1. |
-| **User** | A person's authentication identity. | Login accepts email or phone plus password. A User has at most one active TenantMembership. |
+| **User** | A person's authentication identity. | Login accepts email or phone plus password. Email is trimmed and uppercase-normalized; Egyptian mobile numbers normalize to digits-only international form with country code `20` and no `+` (e.g. `201012345678`). At least one identifier is required; input containing `@` is email, otherwise phone. Conflicts are non-enumerating. A User has at most one active TenantMembership. |
+| **Manual account recovery** | Ownership-verified support recovery using a manual SOP only. | Password reset only; revokes all active refresh tokens; attributed to an individual Platform Admin/support operator via `audit_logs.platform_admin_user_id` (no anonymous or shared actor). No contact restoration, OTP, automated reset, public recovery endpoint, or new internal tooling; public registration remains gated until the approved SOP and operator identity are available. |
 | **TenantMembership** | The relationship granting a User access to a Tenant. | Membership types: `Owner`, `Assistant`. Status: `Active`, `Revoked`. A User has at most one active membership. |
 | **Teacher / Tenant Owner** | The User who owns the Tenant. | One owner per Tenant. Manages subscription, assistants, assignments, and all academic operations. |
 | **Assistant** | A User with a TenantMembership that is not the owner. | Types: Attendance Assistant, General Assistant, or a custom permission set. Belongs to one Tenant. |

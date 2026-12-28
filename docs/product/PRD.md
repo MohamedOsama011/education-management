@@ -368,13 +368,13 @@ The following requirements form the foundation of Release 1 scope. Each requirem
 
 | ID | Requirement | Priority | 
 | ----- | ----- | ----- | 
-| **ACC-01** | The system must allow a teacher to create an account using an email address or mobile number and a password. | P0 | 
-| **ACC-02** | The teacher's account must be able to use the platform immediately upon registration without `Pending Approval`. | P0 | 
-| **ACC-03** | A 14-day free trial starts the moment the account is created. | P0 | 
-| **ACC-04** | Login must accept either email address or mobile number as the login identifier. | P0 | 
-| **ACC-05** | The system must allow adding/changing contact details or changing the password after re-entering the current password. | P0 | 
-| **ACC-06** | There is no OTP or Email/Phone Verification in Release 1; contact details are not considered verified merely by entry. | P0 | 
-| **ACC-07** | Password recovery is handled manually via WhatsApp support after verifying account ownership, with the action logged. | P0 | 
+| **ACC-01** | The system must allow a teacher to create an account using an email address, a mobile number, or both (at least one required) and a password, with identifiers canonicalized and unique per the approved policy. | P0 |
+| **ACC-02** | The teacher's account must be able to use the platform immediately upon registration without `Pending Approval`. | P0 |
+| **ACC-03** | A 14-day free trial starts the moment the account is created. | P0 |
+| **ACC-04** | Login must accept either email address or mobile number as the login identifier. Input containing `@` is classified as email; otherwise it is normalized as an Egyptian mobile number under the approved policy. | P0 |
+| **ACC-05** | The system must allow adding/changing contact details or changing the password after re-entering the current password. | P0 |
+| **ACC-06** | There is no OTP or Email/Phone Verification in Release 1; contact details are not considered verified merely by entry. | P0 |
+| **ACC-07** | Password recovery is handled manually via WhatsApp support after verifying account ownership; support resets the password only, revokes all active refresh tokens after reset, and logs the action with an individually attributable Platform Admin/support operator identity. | P0 |
 | **ACC-08** | Rate Limiting and anti-brute-force controls must be applied against automated login/registration attempts. | P0 | 
 | **ACC-09** | Changing a password requires re-entering the current password. | P0 | 
 
@@ -625,6 +625,10 @@ The following rules summarize expected product behavior and serve as a reference
 
 * Release 1 does not require Email, SMS, or WhatsApp OTP verification.
 
+* Registration and login accept an email address, a mobile number, or both; at least one identifier is required. Email is trimmed and normalized to uppercase for lookup. Egyptian mobile numbers entered in common formats are validated for Egyptian mobile format and length and normalized to digits-only international form with country code `20` and no `+` (e.g. `201012345678`). Login input containing `@` is classified as email; otherwise it becomes a phone lookup. Uniqueness is enforced on the normalized values, and duplicate/conflict responses are stable and non-enumerating (they do not reveal whether email or phone matched). Contact changes require current-password confirmation and do not introduce a new refresh-token revocation reason. (DEF-07 / DEF-T05)
+
+* Manual account recovery is a support SOP only (DEF-08 / DEF-T06): after ownership verification, support resets the password only and revokes all active refresh tokens. The recovery action must be attributable to an individual Platform Admin/support operator via `audit_logs.platform_admin_user_id`; anonymous or shared actors are prohibited. No contact restoration, OTP, automated reset, messaging automation, public recovery endpoint, or new internal recovery tooling is included in Release 1. Public registration remains gated until the approved SOP and required individually attributable identity are available.
+
 * Trial expiration does not shift automatically due to inactivity; extensions are manual administrative decisions.
 
 * A 7-day `GracePeriod` follows expiration, after which the Tenant enters `ReadOnly`.
@@ -840,7 +844,7 @@ Per-reason feature-restriction policies are deferred. A suspension never changes
 
 ### 11.4 Recovery, Deletion, and Support Policy
 
-* Password recovery is manual in Release 1 via WhatsApp after support verifies account ownership, logged in the `Audit Log`. The verification SOP is deferred (DEF-08) and must be defined before public registration.
+* Password recovery is manual in Release 1 via WhatsApp support after support verifies account ownership. The approved policy (`DEF-08` / `DEF-T06`) is SOP only: reset the password only and revoke all active refresh tokens after reset. The action is logged in the `Audit Log` with an individually attributable Platform Admin/support operator identity in `audit_logs.platform_admin_user_id`; anonymous or shared actors are prohibited. No contact restoration, OTP, automated reset, messaging automation, public recovery endpoint, or new internal recovery tooling is included in Release 1. Public registration remains gated until the approved manual-recovery SOP and that individually attributable operator identity are available.
 
 * No full ticketing system in MVP; support runs via WhatsApp and a simple in-app contact form.
 
@@ -917,7 +921,7 @@ The product needs to measure usage behavior without over-collecting personal dat
 | **OPEN-01** | Subject representation. | **Resolved** by ACA-03: `TenantSubject` is Tenant-scoped with `IsPrimary`; each Group references exactly one `TenantSubject`. | Closed. | 
 | **OPEN-02** | Definition of the 1,000-student operational cap counting rules. | Deferred: `DEF-11` in the Decision Register / `DEF-T09` in Deferred and Legal Register. | Before enforcing any cap. | 
 | **OPEN-03** | Data retention and backup retention durations. | Deferred legal/operations gate: `LEGAL-04`, `LEGAL-12`, `DEF-13`, `DEF-T17`. | Before any real-data pilot / production launch. | 
-| **OPEN-04** | Manual verification details for account recovery. | Deferred: `DEF-08` / `DEF-T06`. | Before opening public registration. | 
+| **OPEN-04** | Manual verification details for account recovery. | **Resolved policy** by `DEF-08` / `DEF-T06`: manual SOP only; ownership verification, password reset only, revoke all active refresh tokens, individual Platform Admin/support operator attribution in `audit_logs.platform_admin_user_id`; no contact restoration, OTP, automation, public endpoint, or new internal tooling. Public registration remains gated until the approved SOP and operator identity are available. | Before opening public registration (operational prerequisites). |
 | **OPEN-05** | Schedule conflict rules across groups and sessions. | Deferred: `DEF-05` / `DEF-T03`. | Before scheduling UX/implementation. | 
 | **OPEN-06** | Additional fees, taxes, or terms on the Founding Customers offer. | Deferred commercial/legal: `DEF-12` / `DEF-T10`. | Before announcing pricing & terms. | 
 | **OPEN-07** | Numerical performance and availability targets. | Deferred: `DEF-10` / `DEF-T08`. | After infrastructure selection & before launch. | 
