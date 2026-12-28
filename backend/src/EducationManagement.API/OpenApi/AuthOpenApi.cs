@@ -4,10 +4,21 @@ using Microsoft.OpenApi;
 
 namespace EducationManagement.API.OpenApi;
 
-/// <summary>OpenAPI metadata: bearer scheme for protected auth/account endpoints (no secrets).</summary>
+/// <summary>
+/// OpenAPI metadata: registers the Bearer security scheme and applies it only to protected
+/// operations (session, password change, contact details). Public auth operations carry no
+/// security requirement.
+/// </summary>
 public static class AuthOpenApi
 {
     public const string BearerSchemeName = "Bearer";
+
+    private static readonly string[] ProtectedPathFragments =
+    [
+        "/api/v1/auth/session",
+        "/api/v1/auth/password/change",
+        "/api/v1/account/contact-details",
+    ];
 
     public static IServiceCollection AddAuthOpenApi(this IServiceCollection services)
     {
@@ -21,12 +32,13 @@ public static class AuthOpenApi
         return services;
     }
 
-    /// <summary>Adds the Bearer security scheme and a global security requirement.</summary>
+    /// <summary>Adds the Bearer security scheme and per-operation requirements on protected paths.</summary>
     public sealed class BearerSecurityDocumentTransformer : IOpenApiDocumentTransformer
     {
         public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(document);
+
             document.Components ??= new OpenApiComponents();
             document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
             document.Components.SecuritySchemes[BearerSchemeName] = new OpenApiSecurityScheme
@@ -36,11 +48,27 @@ public static class AuthOpenApi
                 BearerFormat = "JWT",
                 Description = "Short-lived access token; send as Authorization: Bearer <token>.",
             };
-            document.Security ??= [];
-            document.Security.Add(new OpenApiSecurityRequirement
+
+            var requirement = new OpenApiSecurityRequirement
             {
                 [new OpenApiSecuritySchemeReference(BearerSchemeName, document)] = [],
-            });
+            };
+
+            foreach (var (path, pathItem) in document.Paths)
+            {
+                if (!ProtectedPathFragments.Any(fragment =>
+                        string.Equals(path, fragment, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                foreach (var operation in (pathItem.Operations ?? new Dictionary<HttpMethod, OpenApiOperation>()).Values)
+                {
+                    operation.Security ??= [];
+                    operation.Security.Add(requirement);
+                }
+            }
+
             return Task.CompletedTask;
         }
     }

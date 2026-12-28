@@ -36,14 +36,19 @@ public sealed class MembershipProvisioner(IdentityAccessDbContext context) : IMe
         return ToSummary(membership);
     }
 
-    public async Task RevokeMembershipAsync(Guid membershipId, DateTimeOffset now, CancellationToken cancellationToken = default)
+    public async Task<MembershipRevocationResult> RevokeMembershipAsync(Guid membershipId, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         PostgresTransactionEnvironment.EnlistCurrentTransaction(context);
         var membership = await context.Set<TenantMembership>()
             .FirstOrDefaultAsync(candidate => candidate.Id == membershipId, cancellationToken).ConfigureAwait(false);
-        if (membership is null || membership.Status == MembershipStatuses.Revoked)
+        if (membership is null)
         {
-            return;
+            return new MembershipRevocationResult(Guid.Empty, membershipId, Guid.Empty, 0);
+        }
+
+        if (membership.Status == MembershipStatuses.Revoked)
+        {
+            return new MembershipRevocationResult(membership.UserId, membership.Id, membership.TenantId, 0);
         }
 
         membership.Status = MembershipStatuses.Revoked;
@@ -60,6 +65,7 @@ public sealed class MembershipProvisioner(IdentityAccessDbContext context) : IMe
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new MembershipRevocationResult(membership.UserId, membership.Id, membership.TenantId, activeTokens.Count);
     }
 
     internal static MembershipSummary ToSummary(TenantMembership membership) =>

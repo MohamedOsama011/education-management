@@ -4,4 +4,10 @@ namespace EducationManagement.API.Auth.Responses;
 public sealed record SessionResponse(
     UserSummaryResponse User,
     TenantSummaryResponse Tenant,
-    MembershipSummaryResponse Membership);
+    SessionMembershipResponse Membership);
+
+/// <summary>
+/// Session membership summary per auth-api §6 (no <c>status</c>; that field belongs only to the
+/// register contract).
+/// </summary>
+public sealed record SessionMembershipResponse(Guid Id, string MembershipType, DateTimeOffset? JoinedAtUtc);

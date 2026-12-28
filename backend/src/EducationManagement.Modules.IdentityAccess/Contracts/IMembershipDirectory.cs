@@ -18,6 +18,13 @@ public interface IMembershipDirectory
     Task<MembershipSummary?> GetByIdAsync(Guid membershipId, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Outcome of a membership revocation, for same-transaction audit attribution.</summary>
+public sealed record MembershipRevocationResult(
+    Guid UserId,
+    Guid MembershipId,
+    Guid TenantId,
+    int RevokedTokenCount);
+
 /// <summary>Write contract for provisioning memberships.</summary>
 public interface IMembershipProvisioner
 {
@@ -31,7 +38,9 @@ public interface IMembershipProvisioner
 
     /// <summary>
     /// Revokes a membership and, in the same transaction, revokes the User's refresh tokens with
-    /// reason <c>MembershipRevoked</c> (internal hook; no HTTP surface in this slice).
+    /// reason <c>MembershipRevoked</c> (internal hook; no HTTP surface in this slice). Returns the
+    /// revocation facts the caller records as an <c>AuthRefreshTokenRevoked</c> audit entry in the
+    /// same transaction (FR-028).
     /// </summary>
-    Task RevokeMembershipAsync(Guid membershipId, DateTimeOffset now, CancellationToken cancellationToken = default);
+    Task<MembershipRevocationResult> RevokeMembershipAsync(Guid membershipId, DateTimeOffset now, CancellationToken cancellationToken = default);
 }

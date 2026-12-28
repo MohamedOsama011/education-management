@@ -38,41 +38,63 @@ public static class RefreshEndpoints
         if (string.IsNullOrWhiteSpace(rawToken))
         {
             AuthCookieWriter.ClearRefreshCookie(httpContext, options);
-            throw new AuthProblemException(AuthErrorCodes.RefreshTokenInvalid);
+            return ProblemResult(httpContext, AuthErrorCodes.RefreshTokenInvalid);
         }
 
         var now = DateTimeOffset.UtcNow;
         var clientIp = AuditEventFactory.ClientIp(httpContext);
         var userAgent = httpContext.Request.Headers.UserAgent.ToString();
 
-        var outcome = await coordinator.ExecuteAsync(async (_, token) =>
+        // Post-token eligibility failures (inactive User / revoked membership / Suspended
+        // Tenant) throw inside the transaction so the rotation rolls back; the cookie must
+        // still be cleared on the way out (auth-api §4) while issuing no tokens.
+        (RefreshRotationOutcome Outcome, IssuedAccessToken? Access, string? NewRawToken) outcome;
+        try
         {
-            var rotation = await refreshTokenService.RotateAsync(rawToken, now, clientIp, userAgent, token).ConfigureAwait(false);
-            return rotation.Outcome switch
+            outcome = await coordinator.ExecuteAsync(async (_, token) =>
             {
-                RefreshRotationOutcome.Rotated => await CompleteRotationAsync(
-                    rotation, eligibilityService, tenantDirectory, accessTokenService, now, token).ConfigureAwait(false),
-                RefreshRotationOutcome.Reused => await CompleteReuseAsync(
-                    rotation, membershipDirectory, auditWriter, httpContext, now, token).ConfigureAwait(false),
-                _ => (Outcome: RefreshRotationOutcome.Invalid, Access: (IssuedAccessToken?)null, NewRawToken: (string?)null),
-            };
-        }, cancellationToken).ConfigureAwait(false);
+                var rotation = await refreshTokenService.RotateAsync(rawToken, now, clientIp, userAgent, token).ConfigureAwait(false);
+                return rotation.Outcome switch
+                {
+                    RefreshRotationOutcome.Rotated => await CompleteRotationAsync(
+                        rotation, eligibilityService, tenantDirectory, accessTokenService, now, token).ConfigureAwait(false),
+                    RefreshRotationOutcome.Reused => await CompleteReuseAsync(
+                        rotation, membershipDirectory, auditWriter, httpContext, now, token).ConfigureAwait(false),
+                    _ => (Outcome: RefreshRotationOutcome.Invalid, Access: (IssuedAccessToken?)null, NewRawToken: (string?)null),
+                };
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        catch (AuthProblemException exception) when (exception.Code == AuthErrorCodes.InvalidCredentials)
+        {
+            // Return the problem directly (rather than rethrowing) so the cleared-cookie
+            // header survives exception-handler response resetting.
+            AuthCookieWriter.ClearRefreshCookie(httpContext, options);
+            return ProblemResult(httpContext, AuthErrorCodes.InvalidCredentials);
+        }
 
         if (outcome.Outcome == RefreshRotationOutcome.Reused)
         {
             AuthCookieWriter.ClearRefreshCookie(httpContext, options);
-            throw new AuthProblemException(AuthErrorCodes.RefreshTokenReused);
+            return ProblemResult(httpContext, AuthErrorCodes.RefreshTokenReused);
         }
 
         if (outcome.Outcome == RefreshRotationOutcome.Invalid || outcome.Access is null || outcome.NewRawToken is null)
         {
             AuthCookieWriter.ClearRefreshCookie(httpContext, options);
-            throw new AuthProblemException(AuthErrorCodes.RefreshTokenInvalid);
+            return ProblemResult(httpContext, AuthErrorCodes.RefreshTokenInvalid);
         }
 
         AuthCookieWriter.WriteRefreshCookie(httpContext, outcome.NewRawToken, options);
         var csrfToken = AntiforgeryConfiguration.IssueRequestToken(httpContext, antiforgery);
         return Results.Ok(new RefreshResponse(outcome.Access.Token, outcome.Access.ExpiresAtUtc, csrfToken));
+    }
+
+    private static IResult ProblemResult(HttpContext httpContext, string code)
+    {
+        var definition = AuthErrorCatalog.DefinitionFor(code);
+        var problem = ApiProblemDetailsFactory.Create(
+            httpContext, definition.StatusCode, code, definition.Title, definition.Detail);
+        return Results.Json(problem, statusCode: definition.StatusCode);
     }
 
     private static async Task<(RefreshRotationOutcome Outcome, IssuedAccessToken? Access, string? NewRawToken)> CompleteRotationAsync(

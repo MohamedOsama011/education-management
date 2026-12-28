@@ -6,7 +6,7 @@
 
 **Tests**: Included because `spec.md` requires automated unit, integration, architecture, security, tenant-isolation, and real-PostgreSQL tests (FR-031, SC-009, Automated Test Expectations).
 
-**Task-list status**: Implemented 2026-12-27 under explicit `/speckit.implement` authorization. All 73 tasks are marked complete; backend gates pass on real PostgreSQL (122 unit + 18 architecture + 59 integration tests; see `quickstart.md` implementation-evidence section for evidence). Public registration remains **disabled by default** (`Auth:PublicRegistration:Enabled=false`) and must stay unexposed/not launched until the approved manual-recovery SOP and required individually attributable Platform Admin/support operator identity are available (`DEF-08` / `DEF-T06`). Migrations apply only through the dedicated deployment-time runner — never at API startup, with no runtime DDL, EF InMemory, or ad-hoc test DDL. Known minor polish gap: the OpenAPI document lists all auth/account paths and schemas, but the global Bearer security-scheme entry does not currently serialize (T069).
+**Task-list status**: Implemented 2026-12-27 under explicit `/speckit.implement` authorization, including Phase 10 Convergence (T074–T081), Phase 11 Convergence (T082), and Phase 12 Convergence (T083). All 83 tasks are marked complete; backend gates pass on real PostgreSQL (122 unit + 18 architecture + 66 integration tests; see `quickstart.md` implementation-evidence section for evidence). Public registration remains **disabled by default** (`Auth:PublicRegistration:Enabled=false`) and must stay unexposed/not launched until the approved manual-recovery SOP and required individually attributable Platform Admin/support operator identity are available (`DEF-08` / `DEF-T06`). Migrations apply only through the dedicated deployment-time runner — never at API startup, with no runtime DDL, EF InMemory, or ad-hoc test DDL.
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing. Setup/Foundational tasks are unlabelled; user-story tasks carry `[US1]`–`[US6]`.
 
@@ -353,4 +353,29 @@ Task: "Add absence/launch-gate tests in IntegrationTests/Security/RecoveryAndLau
 - Shared model/config tasks explicitly cite every constrained field in `data-model.md` using `Entity.field`; implementation must preserve all named checks, indexes, FKs, `xmin`, enum values, and append-only constraints.
 - Schema-dependent tests are intentionally gated/red-marked until authorized implementation and approved module migrations exist; never substitute EF InMemory, SQLite, `EnsureCreated`, temporary schema DDL, or API-startup migration.
 - No implementation, migration, seed, dependency, `tasks.md` execution, or public registration launch is authorized by this task list; only generation of this planning artifact is complete.
+
+## Phase 10: Convergence
+
+**Status**: Complete (2026-12-27). All eight convergence findings are implemented and covered by integration tests passing on a fresh real-PostgreSQL database (part of the 66 integration tests).
+
+- [X] T074 CRITICAL: Add insert/select-only application-role grants for `audit_logs` in the Platform Operations migration (and verify update/delete remain denied) per Constitution VIII.3 / FR-028 / security-controls §7 / T021 (missing)
+- [X] T075 CRITICAL: Make administrative User deactivation revoke all associated active refresh tokens with `AdminRevoked` transactionally and update the integration test to exercise the deactivation hook without calling `RevokeAllForUserAsync` separately per Constitution VII.4 / FR-015 / security-controls §5 / T051 (partial)
+- [X] T076 Treat presentation of any already-replaced or revoked refresh token as reuse: revoke the whole family with `ReuseDetected`, return `REFRESH_TOKEN_REUSED` while keeping unknown/malformed/expired as `REFRESH_TOKEN_INVALID`, clear the cookie, write `AuthRefreshTokenReuseDetected` audit, and add integration coverage per FR-013 / security-controls §5 / T050 (contradicts)
+- [X] T077 Restructure `POST /api/v1/auth/refresh` post-token eligibility failure handling so the response clears the `em_refresh` cookie while issuing no tokens and preserving transactional rollback, and add integration coverage per auth-api §4 / T054 (partial)
+- [X] T078 Append `AuthRefreshTokenRevoked` audit entries in the same transaction for proactive membership revocation, User deactivation, and administrative revocation with canonical reasons and no token material, and add audit assertions per FR-028 / security-controls §7 / T051 (missing)
+- [X] T079 Complete OpenAPI metadata for all auth/account endpoints: serialize the Bearer security scheme and apply security requirements to protected operations only, document response DTO schemas and stable error codes, and add an OpenAPI metadata test per Constitution IX.7 / T069 (partial)
+- [X] T080 Normalize protected-route path matching in `TenantContextMiddleware` (including trailing-slash variants) so unauthenticated protected requests consistently return `401 AUTHENTICATION_REQUIRED` instead of falling through to `403 TENANT_ACCESS_DENIED`, and add integration coverage per FR-016 / auth-api error contract / T044 (contradicts)
+- [X] T081 Remove the unrequested nullable `membership.joinedAtUtc` field from the login response so login matches the auth-api §2 membership schema while session continues returning `joinedAtUtc` per auth-api §6 (unrequested)
+
+## Phase 11: Convergence
+
+- [X] T082 Remove the unrequested `tenant.defaultLateGraceMinutes` field from the login response so login matches the auth-api §2 tenant schema (`{id, name, accessState, timeZoneId}`) while register (§1) and session (§6) continue returning it, and assert the login tenant shape in tests per auth-api §2 / T081 precedent (unrequested)
+
+**Status**: Complete (2026-12-28). Login tenant shape verified by integration tests on a fresh real-PostgreSQL database (part of the 66 integration tests).
+
+## Phase 12: Convergence
+
+- [X] T083 Remove the unrequested `membership.status` field from the session response so `GET /api/v1/auth/session` matches the auth-api §6 membership schema (`{id, membershipType, joinedAtUtc}`) while register (§1) continues returning `status`, and assert the session membership shape in tests per auth-api §6 / T081-T082 precedent (unrequested)
+
+**Status**: Complete (2026-12-28). Session membership shape verified by integration tests on a fresh real-PostgreSQL database (part of the 66 integration tests).
 

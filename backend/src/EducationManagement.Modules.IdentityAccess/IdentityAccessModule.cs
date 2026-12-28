@@ -44,6 +44,7 @@ public sealed class IdentityAccessModule : IModuleRegistration
         services.AddScoped<IAccountEligibilityService>(provider => (IAccountEligibilityService)provider.GetRequiredService<ILoginService>());
         services.AddScoped<IPasswordChangeService, PasswordChangeService>();
         services.AddScoped<IContactDetailsService, ContactDetailsService>();
+        services.AddScoped<IUserDeactivationService, UserDeactivationService>();
 
         // ASP.NET Core Identity over the custom store only: no default EF Identity stores,
         // no AspNet* tables, no optional stores for absent tables.

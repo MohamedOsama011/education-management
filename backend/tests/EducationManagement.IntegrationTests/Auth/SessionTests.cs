@@ -72,6 +72,23 @@ public sealed class SessionTests(AuthDatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task Trailing_slash_protected_route_still_requires_authentication()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var factory = new ApiFactory(ConnectionString);
+        var session = await AuthFlows.CreateAuthenticatedSessionAsync(factory, token);
+        using var anonymous = AuthFlows.CreateCookieClient(factory);
+
+        using var denied = await anonymous.GetAsync("/api/v1/auth/session/", token);
+        Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
+        Assert.Equal("AUTHENTICATION_REQUIRED",
+            AuthFlows.ErrorCode(await AuthFlows.ReadJsonAsync(denied, token)));
+
+        using var ok = await session.Client.GetAsync("/api/v1/auth/session/", token);
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+    }
+
+    [Fact]
     public async Task Missing_token_is_authentication_required()
     {
         var token = TestContext.Current.CancellationToken;

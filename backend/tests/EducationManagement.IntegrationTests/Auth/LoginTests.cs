@@ -46,6 +46,23 @@ public sealed class LoginTests(AuthDatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task Login_membership_omits_joined_at_while_session_includes_it()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var factory = new ApiFactory(ConnectionString);
+        var session = await AuthFlows.CreateAuthenticatedSessionAsync(factory, token);
+
+        Assert.False(session.LoginBody.GetProperty("membership").TryGetProperty("joinedAtUtc", out _));
+        Assert.False(session.LoginBody.GetProperty("tenant").TryGetProperty("defaultLateGraceMinutes", out _));
+
+        using var response = await session.Client.GetAsync("/api/v1/auth/session", token);
+        var body = await AuthFlows.ReadJsonAsync(response, token);
+        Assert.True(body.GetProperty("membership").TryGetProperty("joinedAtUtc", out _));
+        Assert.False(body.GetProperty("membership").TryGetProperty("status", out _));
+        Assert.True(body.GetProperty("tenant").TryGetProperty("defaultLateGraceMinutes", out _));
+    }
+
+    [Fact]
     public async Task Login_with_formatted_phone_equivalent_works()
     {
         var token = TestContext.Current.CancellationToken;

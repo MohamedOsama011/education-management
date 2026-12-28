@@ -6,8 +6,20 @@ public sealed record AuthSessionResponse(
     DateTimeOffset AccessTokenExpiresAtUtc,
     string CsrfToken,
     UserSummaryResponse User,
-    TenantSummaryResponse Tenant,
-    MembershipSummaryResponse Membership);
+    LoginTenantResponse Tenant,
+    LoginMembershipResponse Membership);
+
+/// <summary>
+/// Login tenant summary per auth-api §2 (no <c>defaultLateGraceMinutes</c>; that field belongs
+/// only to the register and session contracts).
+/// </summary>
+public sealed record LoginTenantResponse(Guid Id, string Name, string AccessState, string TimeZoneId);
+
+/// <summary>
+/// Login membership summary per auth-api §2 (no <c>joinedAtUtc</c>; that field belongs only to
+/// the register and session contracts).
+/// </summary>
+public sealed record LoginMembershipResponse(Guid Id, string MembershipType, string Status);
 
 /// <summary>Safe user summary returned by auth endpoints.</summary>
 public sealed record UserSummaryResponse(Guid Id, string? Email, string? Phone);

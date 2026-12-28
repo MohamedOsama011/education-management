@@ -48,6 +48,18 @@ public interface IContactDetailsService
     Task<ContactChangeResult> ChangeContactDetailsAsync(ContactChangeCommand command, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Outcome of an administrative User deactivation, for same-transaction audit attribution.</summary>
+public sealed record UserDeactivationResult(Guid UserId, int RevokedTokenCount);
+
+/// <summary>
+/// Administrative User deactivation hook (no HTTP surface in this slice): marks the User inactive
+/// and revokes every active refresh token with <c>AdminRevoked</c> in one transaction (FR-015).
+/// </summary>
+public interface IUserDeactivationService
+{
+    Task<UserDeactivationResult> DeactivateAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken = default);
+}
+
 /// <summary>Server-side account eligibility checks shared by login, refresh, and session resolution.</summary>
 public interface IAccountEligibilityService
 {

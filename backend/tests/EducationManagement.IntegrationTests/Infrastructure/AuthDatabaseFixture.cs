@@ -31,6 +31,15 @@ public sealed class AuthDatabaseFixture : IAsyncLifetime
             await lockCommand.ExecuteNonQueryAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
         }
 
+        // Deployment-owned application role (synthetic test credential) provisioned before the
+        // Platform Operations migration so its insert/select-only grant on audit_logs applies.
+        await using (var roleCommand = new NpgsqlCommand(
+                         "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'education_management_app') THEN CREATE ROLE education_management_app LOGIN PASSWORD 'integration-app-only'; END IF; END $$;",
+                         lockConnection))
+        {
+            await roleCommand.ExecuteNonQueryAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);
+        }
+
         try
         {
             var identityOptions = new DbContextOptionsBuilder<IdentityAccessDbContext>()

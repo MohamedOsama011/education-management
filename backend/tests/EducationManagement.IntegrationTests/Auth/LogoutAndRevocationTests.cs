@@ -98,12 +98,33 @@ public sealed class LogoutAndRevocationTests(AuthDatabaseFixture fixture)
         using var scope = factory.Services.CreateScope();
         var coordinator = scope.ServiceProvider.GetRequiredService<IPostgresTransactionCoordinator>();
         var provisioner = scope.ServiceProvider.GetRequiredService<IMembershipProvisioner>();
+        var auditWriter = scope.ServiceProvider.GetRequiredService<EducationManagement.Modules.PlatformOperations.Contracts.IAuditWriter>();
+        var now = DateTimeOffset.UtcNow;
         await coordinator.ExecuteAsync(async (_, ct) =>
-            await provisioner.RevokeMembershipAsync(session.MembershipId, DateTimeOffset.UtcNow, ct).ConfigureAwait(false), token);
+        {
+            var result = await provisioner.RevokeMembershipAsync(session.MembershipId, now, ct).ConfigureAwait(false);
+            await auditWriter.WriteAsync(new EducationManagement.Modules.PlatformOperations.Contracts.AuditWriteRequest(
+                TenantId: result.TenantId,
+                ActorUserId: result.UserId,
+                ActorMembershipId: result.MembershipId,
+                PlatformAdminUserId: null,
+                Action: EducationManagement.Modules.PlatformOperations.Contracts.AuditActions.RefreshTokenRevoked,
+                EntityType: "RefreshToken",
+                EntityId: null,
+                BeforeJson: null,
+                AfterJson: $"{{\"revokedTokenCount\":{result.RevokedTokenCount}}}",
+                Reason: RefreshTokenRevocationReasons.MembershipRevoked,
+                OccurredAtUtc: now,
+                CorrelationId: Guid.NewGuid(),
+                ClientIp: null), ct).ConfigureAwait(false);
+        }, token);
 
         Assert.True(await Sql.CountAsync(ConnectionString,
             "SELECT count(*) FROM refresh_tokens WHERE user_id=@p1 AND revoked_reason='MembershipRevoked'",
             token, session.UserId) >= 1);
+        Assert.Equal(1, await Sql.CountAsync(ConnectionString,
+            "SELECT count(*) FROM audit_logs WHERE action='AuthRefreshTokenRevoked' AND reason='MembershipRevoked' AND actor_user_id=@p1",
+            token, session.UserId));
         Assert.Equal(1, await Sql.CountAsync(ConnectionString,
             "SELECT count(*) FROM tenant_memberships WHERE id=@p1 AND status='Revoked' AND revoked_at_utc IS NOT NULL",
             token, session.MembershipId));
@@ -118,14 +139,26 @@ public sealed class LogoutAndRevocationTests(AuthDatabaseFixture fixture)
 
         using var scope = factory.Services.CreateScope();
         var coordinator = scope.ServiceProvider.GetRequiredService<IPostgresTransactionCoordinator>();
-        var directory = scope.ServiceProvider.GetRequiredService<IUserDirectory>();
-        var refresh = scope.ServiceProvider.GetRequiredService<IRefreshTokenService>();
+        var deactivation = scope.ServiceProvider.GetRequiredService<IUserDeactivationService>();
+        var auditWriter = scope.ServiceProvider.GetRequiredService<EducationManagement.Modules.PlatformOperations.Contracts.IAuditWriter>();
         var now = DateTimeOffset.UtcNow;
         await coordinator.ExecuteAsync(async (_, ct) =>
         {
-            await directory.DeactivateAsync(session.UserId, now, ct).ConfigureAwait(false);
-            await refresh.RevokeAllForUserAsync(
-                session.UserId, RefreshTokenRevocationReasons.AdminRevoked, now, ct).ConfigureAwait(false);
+            var result = await deactivation.DeactivateAsync(session.UserId, now, ct).ConfigureAwait(false);
+            await auditWriter.WriteAsync(new EducationManagement.Modules.PlatformOperations.Contracts.AuditWriteRequest(
+                TenantId: session.TenantId,
+                ActorUserId: result.UserId,
+                ActorMembershipId: session.MembershipId,
+                PlatformAdminUserId: null,
+                Action: EducationManagement.Modules.PlatformOperations.Contracts.AuditActions.RefreshTokenRevoked,
+                EntityType: "RefreshToken",
+                EntityId: null,
+                BeforeJson: null,
+                AfterJson: $"{{\"revokedTokenCount\":{result.RevokedTokenCount}}}",
+                Reason: RefreshTokenRevocationReasons.AdminRevoked,
+                OccurredAtUtc: now,
+                CorrelationId: Guid.NewGuid(),
+                ClientIp: null), ct).ConfigureAwait(false);
         }, token);
 
         Assert.Equal(1, await Sql.CountAsync(ConnectionString,
@@ -133,5 +166,8 @@ public sealed class LogoutAndRevocationTests(AuthDatabaseFixture fixture)
         Assert.True(await Sql.CountAsync(ConnectionString,
             "SELECT count(*) FROM refresh_tokens WHERE user_id=@p1 AND revoked_reason='AdminRevoked'",
             token, session.UserId) >= 1);
+        Assert.Equal(1, await Sql.CountAsync(ConnectionString,
+            "SELECT count(*) FROM audit_logs WHERE action='AuthRefreshTokenRevoked' AND reason='AdminRevoked' AND actor_user_id=@p1",
+            token, session.UserId));
     }
 }

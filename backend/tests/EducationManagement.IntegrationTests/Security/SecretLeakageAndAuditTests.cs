@@ -101,6 +101,32 @@ public sealed class SecretLeakageAndAuditTests(AuthDatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task Application_role_has_insert_select_only_grants_on_audit_logs()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        var privileges = await Sql.ScalarAsync<string>(ConnectionString,
+            "SELECT string_agg(privilege_type, ',' ORDER BY privilege_type) FROM information_schema.role_table_grants WHERE table_name='audit_logs' AND grantee='education_management_app'",
+            token);
+        Assert.NotNull(privileges);
+        Assert.Contains("INSERT", privileges, StringComparison.Ordinal);
+        Assert.Contains("SELECT", privileges, StringComparison.Ordinal);
+        Assert.DoesNotContain("UPDATE", privileges, StringComparison.Ordinal);
+        Assert.DoesNotContain("DELETE", privileges, StringComparison.Ordinal);
+
+        var builder = new NpgsqlConnectionStringBuilder(ConnectionString)
+        {
+            Username = "education_management_app",
+            Password = "integration-app-only",
+        };
+        await Assert.ThrowsAsync<PostgresException>(async () =>
+        {
+            await Sql.ExecuteAsync(builder.ConnectionString,
+                "UPDATE audit_logs SET action='Tampered' WHERE true", token);
+        });
+    }
+
+    [Fact]
     public async Task Audit_update_and_delete_are_blocked_by_trigger()
     {
         var token = TestContext.Current.CancellationToken;

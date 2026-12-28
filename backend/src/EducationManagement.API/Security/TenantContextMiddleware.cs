@@ -47,8 +47,15 @@ public sealed class TenantContextMiddleware(RequestDelegate next)
         await next(httpContext).ConfigureAwait(false);
     }
 
-    public static bool IsProtected(PathString path) =>
-        ProtectedPaths.Any(candidate => path.Equals(new PathString(candidate), StringComparison.OrdinalIgnoreCase));
+    public static bool IsProtected(PathString path)
+    {
+        // Routing tolerates a trailing slash; normalize it so protected-route matching (and the
+        // resulting 401 vs 403 mapping) is identical for `/session` and `/session/`.
+        var raw = path.Value ?? string.Empty;
+        var normalized = raw.Length > 1 && raw.EndsWith('/') ? raw.TrimEnd('/') : raw;
+        return ProtectedPaths.Any(candidate =>
+            string.Equals(normalized, candidate, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static Guid? ResolveUserId(HttpContext httpContext)
     {

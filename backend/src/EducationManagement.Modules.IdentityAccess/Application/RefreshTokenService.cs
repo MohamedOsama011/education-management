@@ -74,10 +74,11 @@ public sealed class RefreshTokenService(
             return new RefreshRotationResult(RefreshRotationOutcome.Invalid, null, null, null);
         }
 
-        if (presented.IsReplaced)
+        // FR-013: presenting an already-replaced OR already-revoked token is reuse.
+        // Unknown/malformed (handled above) and merely-expired tokens stay INVALID below.
+        if (presented.IsReplaced || presented.RevokedAtUtc is not null)
         {
-            await RevokeFamilyRowsAsync(presented.FamilyId, RefreshTokenRevocationReasons.ReuseDetected, now, cancellationToken)
-                .ConfigureAwait(false);
+            await RevokeFamilyForReuseAsync(presented.FamilyId, now, cancellationToken).ConfigureAwait(false);
             return new RefreshRotationResult(RefreshRotationOutcome.Reused, null, presented.UserId, presented.FamilyId);
         }
 
@@ -155,14 +156,29 @@ public sealed class RefreshTokenService(
         }
     }
 
+    private async Task RevokeFamilyForReuseAsync(Guid familyId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // FR-013: every token in the family ends revoked with ReuseDetected.
+        var family = await context.Set<RefreshToken>()
+            .Where(token => token.FamilyId == familyId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var token in family)
+        {
+            token.RevokedAtUtc ??= now;
+            token.RevokedReason = RefreshTokenRevocationReasons.ReuseDetected;
+        }
+
+        if (family.Count > 0)
+        {
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     private async Task RevokeFamilyRowsAsync(Guid familyId, string reason, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        // Reuse detection revokes the whole family (including already-rotated links);
-        // ordinary revocations only touch still-usable tokens.
-        var includeReplaced = reason == RefreshTokenRevocationReasons.ReuseDetected;
+        // Ordinary revocations only touch still-usable tokens.
         var active = await context.Set<RefreshToken>()
-            .Where(token => token.FamilyId == familyId && token.RevokedAtUtc == null
-                && (includeReplaced || token.ReplacedByTokenId == null))
+            .Where(token => token.FamilyId == familyId && token.RevokedAtUtc == null && token.ReplacedByTokenId == null)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         foreach (var token in active)
         {

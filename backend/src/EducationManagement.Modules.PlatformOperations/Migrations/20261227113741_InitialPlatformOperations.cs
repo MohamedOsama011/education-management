@@ -180,6 +180,20 @@ public partial class InitialPlatformOperations : Migration
             BEFORE UPDATE OR DELETE ON audit_logs
             FOR EACH ROW EXECUTE FUNCTION prevent_audit_log_mutation();
             """);
+
+        // Constitution VIII.3 / FR-028: the application role may only INSERT/SELECT audit_logs.
+        // The role is deployment-owned; grant only when it exists (created by the DBA/runbook
+        // before this migration in deployed environments; test fixture provisions it likewise).
+        migrationBuilder.Sql(
+            """
+            DO $$
+            BEGIN
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'education_management_app') THEN
+                    GRANT SELECT, INSERT ON audit_logs TO education_management_app;
+                    REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM education_management_app;
+                END IF;
+            END $$;
+            """);
     }
 
     /// <inheritdoc />

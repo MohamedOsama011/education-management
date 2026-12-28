@@ -98,6 +98,60 @@ public sealed class RefreshTokenTests(AuthDatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task Revoked_token_presentation_is_treated_as_reuse()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var factory = new ApiFactory(ConnectionString);
+        var session = await AuthFlows.CreateAuthenticatedSessionAsync(factory, token);
+
+        using var plain = factory.CreateClient(
+            new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var login = await AuthFlows.LoginAsync(plain, session.Email, cancellationToken: token);
+        var csrf = (await AuthFlows.ReadJsonAsync(login, token)).GetProperty("csrfToken").GetString()!;
+        var refreshCookie = ExtractCookie(login, "em_refresh");
+        var antiforgeryCookie = ExtractCookie(login, "em_csrf");
+
+        using (var logout = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/logout"))
+        {
+            logout.Headers.Add("X-CSRF-TOKEN", csrf);
+            logout.Headers.Add("Cookie", $"{refreshCookie}; {antiforgeryCookie}");
+            using var logoutResponse = await plain.SendAsync(logout, token);
+            Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
+        }
+
+        using var replay = RefreshRequest(csrf, antiforgeryCookie, refreshCookie);
+        using var reuseResponse = await plain.SendAsync(replay, token);
+        Assert.Equal(HttpStatusCode.Unauthorized, reuseResponse.StatusCode);
+        Assert.Equal("REFRESH_TOKEN_REUSED",
+            AuthFlows.ErrorCode(await AuthFlows.ReadJsonAsync(reuseResponse, token)));
+    }
+
+    [Fact]
+    public async Task Eligibility_failure_on_refresh_clears_cookie_and_issues_no_tokens()
+    {
+        var token = TestContext.Current.CancellationToken;
+        using var factory = new ApiFactory(ConnectionString);
+        var session = await AuthFlows.CreateAuthenticatedSessionAsync(factory, token);
+
+        await Sql.ExecuteAsync(ConnectionString,
+            "UPDATE tenants SET access_state='Suspended' WHERE id=@p1", token, session.TenantId);
+
+        using var response = await session.Client.SendAsync(
+            AuthFlows.CsrfPost("/api/v1/auth/refresh", session.CsrfToken), token);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("INVALID_CREDENTIALS",
+            AuthFlows.ErrorCode(await AuthFlows.ReadJsonAsync(response, token)));
+
+        var setCookies = response.Headers.TryGetValues("Set-Cookie", out var values)
+            ? string.Join(";", values)
+            : string.Empty;
+        Assert.Contains("em_refresh=", setCookies, StringComparison.Ordinal);
+        Assert.Equal(0, await Sql.CountAsync(ConnectionString,
+            "SELECT count(*) FROM refresh_tokens WHERE user_id=@p1 AND replaced_by_token_id IS NOT NULL",
+            token, session.UserId));
+    }
+
+    [Fact]
     public async Task Missing_or_invalid_csrf_blocks_refresh_without_state_change()
     {
         var token = TestContext.Current.CancellationToken;

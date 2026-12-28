@@ -78,10 +78,10 @@ public static class LoginEndpoints
             login.AccessToken.ExpiresAtUtc,
             csrfToken,
             new UserSummaryResponse(login.Verified.User.Id, login.Verified.User.Email, login.Verified.User.Phone),
-            new TenantSummaryResponse(
-                login.Tenant.Id, login.Tenant.Name, login.Tenant.AccessState, login.Tenant.TimeZoneId, login.Tenant.DefaultLateGraceMinutes),
-            new MembershipSummaryResponse(
-                login.Verified.Membership.Id, login.Verified.Membership.MembershipType, login.Verified.Membership.Status, null));
+            new LoginTenantResponse(
+                login.Tenant.Id, login.Tenant.Name, login.Tenant.AccessState, login.Tenant.TimeZoneId),
+            new LoginMembershipResponse(
+                login.Verified.Membership.Id, login.Verified.Membership.MembershipType, login.Verified.Membership.Status));
 
         return Results.Ok(response);
     }

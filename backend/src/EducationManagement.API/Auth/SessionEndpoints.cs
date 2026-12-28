@@ -15,7 +15,7 @@ public static class SessionEndpoints
             new TenantSummaryResponse(
                 context.Tenant.Id, context.Tenant.Name, context.Tenant.AccessState,
                 context.Tenant.TimeZoneId, context.Tenant.DefaultLateGraceMinutes),
-            new MembershipSummaryResponse(
-                context.Membership.Id, context.Membership.MembershipType, context.Membership.Status, context.Membership.JoinedAtUtc)));
+            new SessionMembershipResponse(
+                context.Membership.Id, context.Membership.MembershipType, context.Membership.JoinedAtUtc)));
     }
 }

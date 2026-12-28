@@ -16,6 +16,7 @@ using EducationManagement.Modules.StudentPayments;
 using EducationManagement.Modules.TenantWorkspace;
 using FluentValidation;
 using Npgsql;
+using Scalar.AspNetCore;
 using Serilog;
 
 Log.Logger = new LoggerConfiguration()
@@ -61,7 +62,8 @@ try
             tags: [ReadinessEndpoint.ReadinessTag],
             timeout: DatabaseHealthCheck.ProbeTimeout);
 
-    builder.Services.AddOpenApi();
+    builder.Services.AddOpenApi(options =>
+        options.AddDocumentTransformer<AuthOpenApi.BearerSecurityDocumentTransformer>());
     builder.Services.AddAuthOpenApi();
 
     builder.Services
@@ -88,6 +90,7 @@ try
     if (app.Environment.IsDevelopment())
     {
         app.MapOpenApi("/openapi/{documentName}.json");
+        app.MapScalarApiReference();
     }
 
     var api = app.MapGroup("/api/v1");
