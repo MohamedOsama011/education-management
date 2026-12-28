@@ -6,11 +6,15 @@
   approved product/architecture governance documents.
 - Sprint 1 (solution foundation) is implemented: a .NET 10 modular-monolith
   backend, an Angular 22 shell, PostgreSQL via Docker Compose, health probes,
-  architecture and integration tests, and a CI workflow. `backend/` and
-  `frontend/` contain runnable scaffolding only — no business feature, entity,
-  table, migration, or seed data.
+  architecture and integration tests, and a CI workflow.
+- Sprint 2 (`specs/002-teacher-auth-foundation/`, teacher authentication and
+  account foundation) is implemented backend-only: the 7 approved tables with
+  per-module migrations applied only by the dedicated deployment-time runner,
+  auth/account endpoints (public registration launch-gated and disabled by
+  default), and a Development-only Scalar API reference at `/scalar/v1`.
+  The frontend remains the Sprint 1 shell; no Angular auth screens exist yet.
 - Do not invent commands or scaffold applications unless explicitly asked.
-- Do not begin Sprint 2 or any product feature automatically.
+- Do not begin Sprint 3 or any new product feature automatically.
 - Git is initialized on branch `main` tracking `origin/main`. The reconciled
   Sprint 0 baseline is committed (`first commit`). Check `git status` for the
   current working-tree state before editing; do not assume a clean tree.
@@ -26,6 +30,12 @@
     `research.md`, `data-model.md`, `contracts/`, `quickstart.md`, and
     `tasks.md`. All 53 tasks are complete, including the CI runs from pull
     request #1.
+  - The second feature is `specs/002-teacher-auth-foundation/` (Sprint 2 teacher
+    authentication and account foundation): `spec.md`,
+    `checklists/requirements.md`, `plan.md`, `research.md`, `data-model.md`,
+    `contracts/`, `quickstart.md`, and `tasks.md`. All 83 tasks are complete and
+    the last `/speckit.converge` pass found no remaining gaps; observed gate
+    evidence is recorded in its `quickstart.md`.
 
 ## Read first
 
@@ -83,9 +93,9 @@ Read in this order before proposing or changing anything:
 ## Current status and blockers
 
 - No blocker to documentation work.
-- Application implementation remains intentionally not started. It requires an
-  explicit user instruction to begin implementation; Sprint 1 foundation is
-  complete and Sprint 2 artifacts remain design-only.
+- Sprint 1 foundation and the Sprint 2 backend slice are implemented and
+  verified locally (see the Sprint 2 `quickstart.md` evidence). Beginning the
+  next sprint or feature still requires an explicit user instruction.
 - Approved 25 December 2026 resolutions (binding; recorded in Decision Register
   §8.1 and Deferred and Legal Register §3.1):
   - **Migration orchestration** (`DEF-15` / `DEF-T13`): dedicated deployment-time
@@ -194,7 +204,9 @@ Read in this order before proposing or changing anything:
   them to source-of-truth files without approval.
 - For implementation requests, first check the deferred/legal gates and approved
   decisions. If a gate affects the request, stop and report it instead of guessing.
-- No application code, migrations, or scaffolding until the user explicitly asks.
+- Sprint 1/2 implementation was explicitly authorized and is complete; do not
+  start the next sprint, feature, migration, or dependency without a new
+  explicit user instruction and the deferred/legal gate check.
 - Do not add dependencies, MCP servers, plugins, or OpenCode config without approval.
   Spec Kit 1.5.0 and its `opencode` integration are approved project tooling.
 - Do not run destructive commands.
@@ -221,9 +233,18 @@ dotnet test EducationManagement.sln --filter "Category!=Integration"
 $env:ConnectionStrings__Test = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management_test;Username=<user>;Password=<password>"
 dotnet test EducationManagement.sln --filter "Category=Integration"
 
-# Run the API (http://localhost:5080)
+# Apply approved migrations and (optionally) provision the single plan row.
+# Deployment-time runner only - never at API startup; plan code/name come from
+# MIGRATION_PLAN_CODE / MIGRATION_PLAN_NAME and are never invented.
 $env:ConnectionStrings__Default = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management;Username=<user>;Password=<password>"
+dotnet run --project tools/EducationManagement.MigrationRunner
+
+# Run the API (http://localhost:5080). In Development the API also reads
+# ConnectionStrings:Default, Auth:Jwt:* and Cors:AllowedOrigins:* from user
+# secrets (dotnet user-secrets set ...); see README.md. Settings are validated
+# at startup and failures never echo values.
 dotnet run --project src/EducationManagement.API
+# Development-only API reference: http://localhost:5080/scalar/v1
 
 # Frontend gates and dev server (http://localhost:4200)
 cd ../frontend
@@ -242,11 +263,16 @@ Package boundaries:
   owns exactly one DbContext; a module never references another module's
   `Domain` or `Infrastructure` types.
 - `EducationManagement.BuildingBlocks` depends on no module and not on the API.
+- `EducationManagement.MigrationRunner` (under `backend/tools/`) is the
+  deployment-time-only composition for applying the approved per-module
+  migrations in ownership-map order under the shared advisory lock; the API
+  never references or runs it.
 - `EducationManagement.ArchitectureTests` references every backend project;
   `EducationManagement.IntegrationTests` and `EducationManagement.UnitTests`
   reference the API. Architecture tests fail on a forbidden reference, and a
-  guard test fails if a `Migrations/` folder, `DbSet<`, `EnsureCreated(`, or
-  `Database.Migrate(` appears under `backend/src`.
+  guard test fails if `EnsureCreated(`, API-startup `Database.Migrate(`, runtime
+  DDL, `AspNet*` tables, or unapproved migration locations/orders appear under
+  `backend/src` (approved per-module `Migrations/` and the runner are allowed).
 
 CI (`.github/workflows/ci.yml`) runs a backend job (PostgreSQL 18 service
 container, locked restore, warnings-as-errors build, format verification, tests

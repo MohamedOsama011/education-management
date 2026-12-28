@@ -2,7 +2,7 @@
 
 **Feature**: `specs/002-teacher-auth-foundation/spec.md` | **Date**: 2026-12-25
 
-> **Planning-only status**: No Sprint 2 application code, schema, migrations, seeds, dependencies, or tests exist yet. The three Sprint 2 policy blockers are resolved (`DEF-07` / `DEF-T05`, `DEF-08` / `DEF-T06`, `DEF-15` / `DEF-T13`), but implementation requires explicit user authorization. Do **not** run migration generation/application, schema creation, seed steps, or public registration exposure. The existing Sprint 1 commands remain the only runnable feature baseline today.
+> **Implemented status (2026-12-29)**: Sprint 2 was implemented under explicit `/speckit.implement` authorization (83/83 tasks, including convergence Phases 10–12) and the final `/speckit.converge` pass found no remaining gaps. Observed gate evidence is recorded in [Implementation evidence](#implementation-evidence-2026-12-29) below. Migrations are applied only by the dedicated deployment-time runner, and **public registration remains disabled by default** (`Auth:PublicRegistration:Enabled=false`, returns `404`) until the `DEF-08` / `DEF-T06` manual-recovery SOP and individually attributable operator identity are actually available. The sections below are kept as the validation record; planning-only passages were updated to the implemented baseline.
 
 ## 1. Prerequisites and current baseline
 
@@ -12,13 +12,13 @@
 | PostgreSQL | 18 via Docker Compose (`postgres:18-alpine`) | Applications use `education_management`; tests use `education_management_test` selected by `ConnectionStrings__Test`; no real children's/student/guardian data |
 | Docker Compose | current stable | `Copy-Item .env.example .env`; set `POSTGRES_PORT` if 5432 is occupied |
 | Node/Angular | not required for this backend slice | No `frontend/` changes or commands are part of Sprint 2 |
-| Approved packages | planned for later: JwtBearer, FluentValidation, Identity core/custom-store reference | Not added now; no package restore change yet |
+| Approved packages | JwtBearer, FluentValidation, Identity Core/Stores (custom store), EF Core Design, Scalar.AspNetCore (Development-only UI) | Added centrally in `backend/Directory.Packages.props`; lock files updated; no MediatR/Redis/broker packages |
 
 **Resolved Sprint 2 decisions (2026-12-25, binding):**
 
 | Decision | Status | Effect |
 | :--- | :--- | :--- |
-| `DEF-15` / `DEF-T13` | **Resolved** | Dedicated deployment-time migration runner: per-module migration histories in shared `public`; ownership-map order (Identity & Access `users`/`refresh_tokens` → Tenant Workspace `tenants` → Identity & Access `tenant_memberships` → Platform Operations `plans`/`tenant_subscriptions`/`audit_logs`); shared PostgreSQL advisory lock; never on API startup; no runtime DDL; single approved `plans` row provisioned via approved migration/seed step once defined. No migrations are generated/applied by this plan. |
+| `DEF-15` / `DEF-T13` | **Resolved and implemented** | Dedicated deployment-time migration runner: per-module migration histories in shared `public`; ownership-map order (Identity & Access `users`/`refresh_tokens` → Tenant Workspace `tenants` → Identity & Access `tenant_memberships` → Platform Operations `plans`/`tenant_subscriptions`/`audit_logs`); shared PostgreSQL advisory lock; never on API startup; no runtime DDL; single approved `plans` row provisioned by the runner only from deployment-supplied `MIGRATION_PLAN_CODE`/`MIGRATION_PLAN_NAME` (no code/name invented). |
 | `DEF-07` / `DEF-T05` | **Resolved** | Trim/uppercase email in `normalized_email`; validate Egyptian mobile format/length and normalize common Egyptian formats (leading `0`, `+20`, `0020`, spaces, hyphens) to digits-only international form with country code `20` and no `+` (e.g. `201012345678`) in `normalized_phone`; both identifiers may be supplied with at least one required; login input containing `@` is email otherwise phone; uniqueness via approved partial unique indexes; duplicate/conflict responses are stable, non-enumerating `409 IDENTIFIER_CONFLICT`; contact changes require current password and add no new refresh-token revocation reason. |
 | `DEF-08` / `DEF-T06` | **Resolved policy; launch gate remains** | Manual recovery is a support SOP only: ownership verification, password reset only, revoke all active refresh tokens after reset, attribution to an individually attributable Platform Admin/support operator via `audit_logs.platform_admin_user_id` (no anonymous/shared actor). No contact restoration, OTP, automated reset, messaging automation, public recovery endpoint, or new internal tooling in this slice. Public registration must not be exposed or launched until the approved SOP and required operator identity are actually available. |
 
@@ -26,7 +26,7 @@
 
 | Gate | Blocks |
 | :--- | :--- |
-| Implementation authorization (hold) | Any Sprint 2 code, `tasks.md` generation, migration generation/application, seed, dependency addition, or schema-dependent tests. Approval of the three policies did not authorize implementation. |
+| Implementation authorization | **Resolved**: Sprint 2 was implemented under explicit `/speckit.implement` authorization, including migrations, the runner, dependencies, and schema-dependent tests. New work beyond this slice still needs its own authorization. |
 | Public-registration launch gate (`DEF-08` / `DEF-T06`) | Exposing or launching public registration; requires the approved manual-recovery SOP and required individually attributable Platform Admin/support operator identity to be available. |
 | `DEF-T23` | Multi-instance rate-limit store; single-instance limiter is acceptable now, no Redis. |
 | `DEF-T02`/`DEF-03`, `DEF-01`/`DEF-04`, `DEF-T01`/`DEF-02`, `DEF-24`/`DEF-T25` | Out-of-scope/deferred features only (per-reason suspension matrix, consent/retention, QR storage, automatic system-actor attribution); not triggered by this slice. |
@@ -34,9 +34,9 @@
 | SPA integration dependency | Angular screens/token handling; not in this slice. |
 | `ADR-002` MediatR licence gate | MediatR is not needed or added. |
 
-## 2. Current runnable checks (design phase)
+## 2. Current runnable checks (implemented Sprint 2 baseline)
 
-The following existing Sprint 1 checks may be run without implementing Sprint 2; they verify baseline build/tests/guards still pass and no migration/guard bypass was introduced.
+The same commands exercise the Sprint 1 baseline plus the Sprint 2 unit, architecture, integration, and security suites. They were re-run for Sprint 2 close-out on 2026-12-29; see the evidence table below.
 
 ```powershell
 # Repository state: governance/baseline docs updated for the approved resolutions; specs/002-teacher-auth-foundation untracked design artifacts; no code/migration changes
@@ -56,11 +56,11 @@ $env:ConnectionStrings__Test = "Host=localhost;Port=<POSTGRES_PORT>;Database=edu
 dotnet test EducationManagement.sln --filter "Category=Integration"
 ```
 
-**Expected for this plan phase**: baseline build/format/existing tests pass as before; `git status` shows the approved documentation updates plus untracked `specs/002-teacher-auth-foundation/` design artifacts, with no changes under `backend/src`, `frontend/`, migrations, or seeds. Do not run `dotnet ef migrations add`, `Database.Migrate`, `EnsureCreated`, or any schema-creating SQL. Existing `NoMigrationsGuardTests` and empty-schema integration assertion remain in force. No verification of Sprint 2 behavior is claimed because it is not implemented.
+**Expected after implementation**: locked restore, warnings-as-errors build, and format verification pass; unit/architecture tests pass without a database; integration tests pass against real PostgreSQL (`education_management_test`) with the approved schema provisioned by the module migrations. Do not run `dotnet ef migrations add` ad hoc, API-startup `Database.Migrate`, `EnsureCreated`, or schema-creating SQL; schema changes go through new per-module migrations applied by the deployment-time runner. The evolved `NoMigrationsGuardTests` enforce exactly that boundary. Frontend is untouched by this slice.
 
-## 3. Planned implementation commands (after explicit authorization)
+## 3. Implemented commands
 
-Once implementation is explicitly authorized, the same solution commands run the new unit/architecture/integration/security tests:
+The same solution commands run the Sprint 2 unit/architecture/integration/security tests. Local API runs read `ConnectionStrings:Default`, `Auth:Jwt:*`, and `Cors:AllowedOrigins:*` from user secrets in Development (or environment variables anywhere); startup validation fails fast without echoing values. The migration runner reads `ConnectionStrings__Default` (or `MIGRATION_CONNECTION_STRING`) and optional `MIGRATION_PLAN_CODE`/`MIGRATION_PLAN_NAME`:
 
 ```powershell
 cd backend
@@ -73,14 +73,16 @@ $env:ConnectionStrings__Test = "Host=localhost;Port=<POSTGRES_PORT>;Database=edu
 dotnet test EducationManagement.sln --filter "Category=Integration"
 
 $env:ConnectionStrings__Default = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management;Username=<user>;Password=<password>"
+dotnet run --project tools/EducationManagement.MigrationRunner
 dotnet run --project src/EducationManagement.API
+# Development-only Scalar API reference: http://localhost:5080/scalar/v1
 ```
 
 Future test categories/folders (per plan): `UnitTests/Auth`, `IntegrationTests/Auth`, `IntegrationTests/Security`, extended `ArchitectureTests`. When implementation is authorized, migrations must be module-owned with histories in the shared `public` schema and applied only by the approved dedicated deployment-time runner in ownership-map order under a shared PostgreSQL advisory lock, never at API startup and with no runtime DDL; any migration guard evolution must be deliberate and reviewable. Schema-dependent tests remain gated/red-marked with authorization reference until implementation and approved migration provisioning occur rather than using ad-hoc test DDL, `EnsureCreated`, or InMemory. CI gains no Redis/broker/new service; existing PostgreSQL service container and lock files are reused.
 
 ## 4. Gated validation scenarios
 
-Each scenario lists expected evidence once implementation is authorized; currently **NOT RUN / GATED**.
+Each scenario below is covered by the automated suites with observed evidence in [Implementation evidence](#implementation-evidence-2026-12-29). Public-exposure cases remain gated by `DEF-08` / `DEF-T06` and are asserted as disabled, not as passing launch behavior.
 
 ### V1 — Atomic Teacher signup and 14-day Trial (`P1`; gated by implementation/schema authorization; public exposure gated by `DEF-08`/`DEF-T06`)
 
@@ -151,9 +153,9 @@ Select-String -Path (Get-ChildItem -Recurse -Filter *.cs backend\src).FullName -
 - No remaining gate or scope boundary bypassed; no real children's/student/guardian data used; baseline documents edited only for the approved resolutions.
 - Commands and test categories updated here if they change during authorized implementation; no verification claimed before commands actually run.
 
-## Implementation evidence (2026-12-27)
+## Implementation evidence (2026-12-29)
 
-Implemented under explicit `/speckit.implement` authorization (all 73 tasks in `tasks.md` complete). Verified locally against a throwaway PostgreSQL 19 cluster (real PostgreSQL only; no InMemory/`EnsureCreated`/ad-hoc DDL):
+Implemented under explicit `/speckit.implement` authorization (all 83 tasks in `tasks.md` complete, including convergence Phases 10–12), and re-verified for Sprint 2 close-out against the PostgreSQL 18 instance from Docker Compose (the same major version as CI; real PostgreSQL only, no InMemory/`EnsureCreated`/ad-hoc DDL):
 
 | Gate | Command (from `backend/`) | Observed result |
 | :--- | :--- | :--- |
@@ -161,11 +163,12 @@ Implemented under explicit `/speckit.implement` authorization (all 73 tasks in `
 | Build | `dotnet build EducationManagement.sln --no-restore -warnaserror` | Success, 0 warnings, 0 errors |
 | Format | `dotnet format EducationManagement.sln --verify-no-changes --no-restore` | Clean (exit 0) |
 | Unit + architecture | `dotnet test EducationManagement.sln --filter "Category!=Integration"` | 122 unit + 18 architecture passed |
-| Integration (fresh DB) | `ConnectionStrings__Test` → fresh database; `dotnet test --filter "Category=Integration"` | 66 integration passed (incl. Sprint 1 health/persistence suites evolved for the approved schema) |
+| Integration (fresh DB) | `ConnectionStrings__Test` → `education_management_test` on PostgreSQL 18; `dotnet test --filter "Category=Integration"` | 66 integration passed (incl. Sprint 1 health/persistence suites evolved for the approved schema and the OpenAPI metadata tests) |
+| Scalar API reference (Development only) | `GET /scalar/v1` against the locally running API | `200` HTML; mapped only inside `IsDevelopment()` alongside `/openapi/{documentName}.json` |
 | Migration runner | `dotnet run --project tools/EducationManagement.MigrationRunner` (×2) | Staged order applied on empty DB; second run idempotent (advisory lock, no downgrade) |
 | DTO constraint check | Schema probe on provisioned DB | Exactly `users`, `refresh_tokens`, `tenant_memberships`, `tenants`, `plans`, `tenant_subscriptions`, `audit_logs` (+ EF history); all named checks/FKs incl. `fk_tenants_owner_user`, audit trigger present |
 
-Scenarios V1–V8 are covered by the automated suites (registration atomicity incl. plan-missing rollback, login/cookie attributes, tenant isolation, rotation/reuse/logout/revocation reasons, password/contact flows, CSRF/CORS/rate-limit/secret-leakage/audit-trigger, schema/boundary guards, recovery absence + disabled launch gate). Public registration remains disabled by default (`Auth:PublicRegistration:Enabled=false`, returns `404 RESOURCE_NOT_FOUND`) until `DEF-08`/`DEF-T06` prerequisites are evidenced; the single approved `plans` row is provisioned by the runner only from deployment-supplied `MIGRATION_PLAN_CODE`/`MIGRATION_PLAN_NAME`. Phase 10 convergence (T074-T081) additionally verified audit-log app-role grants, revoked-token reuse, refresh eligibility cookie-clear, trailing-slash auth mapping, OpenAPI Bearer-on-protected-only metadata, and the login DTO trim. Frontend untouched.
+Scenarios V1–V8 are covered by the automated suites (registration atomicity incl. plan-missing rollback, login/cookie attributes, tenant isolation, rotation/reuse/logout/revocation reasons, password/contact flows, CSRF/CORS/rate-limit/secret-leakage/audit-trigger, schema/boundary guards, recovery absence + disabled launch gate). Public registration remains disabled by default (`Auth:PublicRegistration:Enabled=false`, returns `404 RESOURCE_NOT_FOUND`) until `DEF-08`/`DEF-T06` prerequisites are evidenced; the single approved `plans` row is provisioned by the runner only from deployment-supplied `MIGRATION_PLAN_CODE`/`MIGRATION_PLAN_NAME`. Phase 10 convergence (T074-T081) additionally verified audit-log app-role grants, revoked-token reuse, refresh eligibility cookie-clear, trailing-slash auth mapping, OpenAPI Bearer-on-protected-only metadata, and the login DTO trim; Phases 11–12 (T082/T083) trimmed the remaining unrequested login/session response fields. The final `/speckit.converge` pass reported no remaining gaps. Frontend untouched.
 
 ## 6. Troubleshooting and references
 
@@ -174,8 +177,8 @@ Scenarios V1–V8 are covered by the automated suites (registration atomicity in
 | Port 5432 in use | Set `POSTGRES_PORT` in `.env`, restart compose, use same port in both connection strings |
 | API fails startup configuration | Message names missing/invalid setting without echoing secrets; set `ConnectionStrings__Default` or user secrets |
 | Integration tests fail connecting | Ensure `ConnectionStrings__Test` points to dedicated `education_management_test`; never the application database |
-| Registration route absent / gated tests skipped | Expected while implementation is unauthorized or while the manual-recovery SOP and required attributable operator identity are unavailable; do not enable public registration or bypass the launch gate |
-| Migration generation attempted | Stop unless implementation is explicitly authorized and the work follows the approved `DEF-15` / `DEF-T13` deployment-time runner; never apply migrations at API startup or add runtime DDL |
+| Registration route absent / gated tests skipped | Expected while the `DEF-08` / `DEF-T06` manual-recovery SOP and required attributable operator identity are unavailable; do not enable public registration or bypass the launch gate |
+| Migration generation attempted | Only through new per-module EF migrations applied by the approved `DEF-15` / `DEF-T13` deployment-time runner; never apply migrations at API startup or add runtime DDL |
 | Identifier policy question | Follow approved `DEF-07` / `DEF-T05` rules in `contracts/auth-api.md` and `data-model.md`; do not invent extra normalization or conflict disclosure |
 | Identity/schema check fails on `AspNet*` | Use custom stores mapped to approved ERD tables; no default Identity EF store/optional stores; do not rename approved tables |
 | Formatting/SDK/CI issues | Follow Sprint 1 `specs/001-solution-foundation/quickstart.md` troubleshooting; run backend commands from `backend/` |

@@ -2,7 +2,7 @@
 
 Multi-tenant SaaS for independent teachers in Egypt: students, academic years, groups, sessions, QR/manual attendance, optional same-subject makeup attendance, and status-only student payment tracking (`Paid`/`Unpaid`).
 
-**Status:** Sprint 0 (documentation reconciliation) complete. Sprint 1 (solution foundation) is implemented: a buildable .NET 10 modular-monolith backend, an Angular 22 shell, PostgreSQL via Docker Compose, health probes, architecture tests, and a CI gate. No business feature, entity, table, migration, or seed data exists yet.
+**Status:** Sprint 0 (documentation reconciliation) and Sprint 1 (solution foundation) are complete. Sprint 2 (teacher authentication and account foundation) is implemented backend-only: the 7 approved tables with per-module migrations applied only by the dedicated deployment-time migration runner, auth/account endpoints (public registration launch-gated and disabled by default), and a Development-only Scalar API reference at `/scalar/v1`. The Angular shell from Sprint 1 is untouched; no auth screens exist yet.
 
 **Baseline date:** 14 December 2026
 
@@ -137,15 +137,29 @@ dotnet test EducationManagement.sln --filter "Category=Integration"
 ### Run the API and the shell
 
 ```powershell
+# 1) Apply the approved migrations (deployment-time runner only; the API never
+#    migrates at startup). Optionally set MIGRATION_PLAN_CODE / MIGRATION_PLAN_NAME
+#    to provision the single approved plans row - values are never invented.
 $env:ConnectionStrings__Default = "Host=localhost;Port=<POSTGRES_PORT>;Database=education_management;Username=<user>;Password=<password>"
+dotnet run --project tools/EducationManagement.MigrationRunner
+
+# 2) Run the API. It validates ConnectionStrings:Default, Auth:Jwt:* and
+#    Cors:AllowedOrigins:* at startup (failures never echo values). In
+#    Development these may come from user secrets instead of env vars:
+#      dotnet user-secrets set "ConnectionStrings:Default" "<same connection string>"
+#      dotnet user-secrets set "Auth:Jwt:Issuer" "<issuer>"
+#      dotnet user-secrets set "Auth:Jwt:Audience" "<audience>"
+#      dotnet user-secrets set "Auth:Jwt:SigningKey" "<secret-at-least-32-bytes>"
+#      dotnet user-secrets set "Cors:AllowedOrigins:0" "http://localhost:4200"
 dotnet run --project src/EducationManagement.API     # http://localhost:5080
+# Development-only API reference: http://localhost:5080/scalar/v1
 
 cd ../frontend
 npm ci
 npm start                                           # http://localhost:4200
 ```
 
-The Angular development server proxies `/api` to `http://localhost:5080` (`frontend/proxy.conf.json`), so no CORS configuration exists in this sprint. Health probes are `GET /api/v1/health/live` and `GET /api/v1/health/ready`; both return `text/plain` `Healthy` or `Unhealthy`, readiness returns `503` when PostgreSQL is unreachable within 5 seconds, and both respond with `Cache-Control: no-store`.
+The Angular development server proxies `/api` to `http://localhost:5080` (`frontend/proxy.conf.json`). The API still enforces a strict exact-origin CORS allow-list (`Cors:AllowedOrigins`); the frontend origin must be listed there (in Development, `http://localhost:4200` is accepted). Health probes are `GET /api/v1/health/live` and `GET /api/v1/health/ready`; both return `text/plain` `Healthy` or `Unhealthy`, readiness returns `503` when PostgreSQL is unreachable within 5 seconds, and both respond with `Cache-Control: no-store`.
 
 ### Frontend checks
 
@@ -159,7 +173,7 @@ npm test -- --watch=false
 
 - The bootstrap machine has SDK 11.0.101 and no SDK 10 band, so `backend/global.json` pins `10.0.100` with `rollForward: latestMajor`; CI installs `10.0.x` explicitly. The deviation is recorded as an approved amendment in `plan.md` §Technical Context and `research.md` §R1. All projects target `net10.0` and run on the .NET 10 runtime.
 - NuGet lock files are committed (`RestorePackagesWithLockFile`); CI restores with `--locked-mode`. Regenerate and commit them when a package version changes.
-- Migration generation stays blocked by `DEF-T13` / `DEF-15`; MediatR stays out until the `ADR-002` licence tier is verified. A guard test fails if a `Migrations/` folder, `DbSet<`, `EnsureCreated(`, or `Database.Migrate(` appears under `backend/src`.
+- Migration orchestration is resolved (`DEF-T13` / `DEF-15`): per-module migrations live in each module's `Migrations/` folder (shared `public` schema) and are applied only by `tools/EducationManagement.MigrationRunner` in ownership-map order under a shared advisory lock — never at API startup and with no runtime DDL. The evolved guard test still rejects `EnsureCreated(`, API-startup `Database.Migrate(`, runtime DDL, `AspNet*` tables, and unapproved migration locations/orders under `backend/src`. `DEF-T15` (Arabic/RTL) remains deferred, and MediatR stays out until the `ADR-002` licence tier is verified.
 
 ### Troubleshooting
 
@@ -167,8 +181,8 @@ npm test -- --watch=false
 | :--- | :--- |
 | Port 5432 already in use | Set `POSTGRES_PORT` in `.env`, restart the service, and use the same port in both connection strings |
 | Docker daemon not running | Start Docker Desktop/Engine; `docker compose ps` should not error |
-| Stale volume or inconsistent state | `docker compose down -v` then `docker compose up -d postgres`; no application data exists yet |
-| API fails to start with a configuration error | The message names `ConnectionStrings__Default` and never prints the value; set it and restart |
+| Stale volume or inconsistent state | `docker compose down -v` then `docker compose up -d postgres`, then re-run the migration runner; the local volume holds only synthetic development data, which this reset discards |
+| API fails to start with a configuration error | The message names the missing setting (`ConnectionStrings__Default`, `Auth:Jwt:*`, or `Cors:AllowedOrigins`) and never prints the value; set it via env var or user secrets (Development) and restart |
 | Readiness is `503` | Check `docker compose ps`, the container health, and that `ConnectionStrings__Default` points at the running database |
 | Integration tests fail with a connection error | Ensure `ConnectionStrings__Test` points at `education_management_test`, created by the compose init script |
 | `dotnet` cannot find SDK 10 | Run backend commands from `backend/` so `global.json` applies, or install an SDK 10 band |
@@ -190,10 +204,11 @@ Student and guardian data are children's personal data. Do not onboard real chil
 
 ## Next step
 
-Sprint 1 is implemented and validated, including a green CI run and the failure-scenario probes on pull request [#1](https://github.com/MohamedOsama011/education-management/pull/1). The task list at [`specs/001-solution-foundation/tasks.md`](specs/001-solution-foundation/tasks.md) is complete. Migration generation stays blocked until `DEF-T13` is resolved, and MediatR stays out until the `ADR-002` licence tier is verified. Do not implement product features or bypass deferred/legal gates; the next Spec Kit step is `/speckit.analyze` or `/speckit.converge` against this foundation.
+Sprint 1 is implemented and validated, including a green CI run and the failure-scenario probes on pull request [#1](https://github.com/MohamedOsama011/education-management/pull/1); its task list at [`specs/001-solution-foundation/tasks.md`](specs/001-solution-foundation/tasks.md) is complete. Sprint 2 is implemented and converged (`/speckit.converge`: no remaining gaps, 83/83 tasks): see [`specs/002-teacher-auth-foundation/quickstart.md`](specs/002-teacher-auth-foundation/quickstart.md) for gate evidence. Public registration remains disabled by default until the `DEF-08`/`DEF-T06` manual-recovery SOP and operator identity are actually available, and MediatR stays out until the `ADR-002` licence tier is verified. Do not start Sprint 3 or bypass deferred/legal gates without an explicit instruction and a new Spec Kit feature cycle.
 
 ## Quick links
 
 - Contributor conventions: [`CONTRIBUTING.md`](CONTRIBUTING.md)
 - Sprint 1 validation guide and observed evidence: [`specs/001-solution-foundation/quickstart.md`](specs/001-solution-foundation/quickstart.md)
+- Sprint 2 validation guide and observed gate evidence: [`specs/002-teacher-auth-foundation/quickstart.md`](specs/002-teacher-auth-foundation/quickstart.md)
 - Engineering constitution: [`.specify/memory/constitution.md`](.specify/memory/constitution.md)
